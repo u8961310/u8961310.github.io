@@ -73,30 +73,10 @@
     "archived": false,
     "description": null,
     "fork": false,
-    "html_url": "https://github.com/u8961310/SAMS",
-    "language": "HTML",
-    "name": "SAMS",
-    "pushedAt": "2026-02-15T04:18:51Z",
-    "stars": 0
-  },
-  {
-    "archived": false,
-    "description": null,
-    "fork": false,
     "html_url": "https://github.com/u8961310/CRM-01",
     "language": "Python",
     "name": "CRM-01",
     "pushedAt": "2026-02-15T03:46:23Z",
-    "stars": 0
-  },
-  {
-    "archived": false,
-    "description": null,
-    "fork": false,
-    "html_url": "https://github.com/u8961310/school-crm",
-    "language": "Python",
-    "name": "school-crm",
-    "pushedAt": "2026-02-08T09:33:26Z",
     "stars": 0
   },
   {
@@ -117,26 +97,6 @@
     "language": "JavaScript",
     "name": "edu-line-notion-archiver",
     "pushedAt": "2026-01-25T12:54:09Z",
-    "stars": 0
-  },
-  {
-    "archived": false,
-    "description": null,
-    "fork": false,
-    "html_url": "https://github.com/u8961310/line-bot-calendar",
-    "language": "JavaScript",
-    "name": "line-bot-calendar",
-    "pushedAt": "2026-01-25T08:12:21Z",
-    "stars": 1
-  },
-  {
-    "archived": false,
-    "description": null,
-    "fork": false,
-    "html_url": "https://github.com/u8961310/student-roster-converter",
-    "language": "JavaScript",
-    "name": "student-roster-converter",
-    "pushedAt": "2026-01-05T14:39:24Z",
     "stars": 0
   },
   {

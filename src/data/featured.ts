@@ -58,6 +58,4 @@ export const FEATURED: FeaturedEntry[] = [
     title: '博客來新書爬蟲',
     blurb: '定期抓博客來的最新書單，把要一頁頁翻的新書資訊整理成可直接瀏覽的清單。',
   },
-  // TODO：以下幾個 repo 沒有描述，確認用途後可補進精選
-  //   SAMS / school-crm / student-roster-converter / line-bot-calendar
 ];
