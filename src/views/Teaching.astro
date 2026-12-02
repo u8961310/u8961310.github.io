@@ -1,0 +1,371 @@
+---
+/**
+ * 教學頁版面（中英共用）。pages/teaching.astro 與 pages/en/teaching.astro 各帶 lang 呼叫。
+ * 單元清單是 build 時解析 edtech-portfolio 的 list.html（中文）；英文版依 slug 套 i18n/units-en.ts，沒翻譯的顯示中文。
+ */
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import StatTiles from '../components/StatTiles.astro';
+import { fetchUnits, groupByGrade, unitUrl, portfolioUrl, type Unit } from '../lib/units';
+import { games } from '../data/games';
+import { fetchUsageStats, statCards, periodText } from '../lib/stats';
+import { makeT, type Lang } from '../lib/i18n';
+import { UNITS_EN, GRADES_EN } from '../i18n/units-en';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = makeT(lang);
+const en = lang === 'en';
+
+// build 時解析 edtech-portfolio 的 list.html；失敗自動回落快照（見 lib/units.ts）
+const { units: rawUnits, source } = await fetchUnits();
+
+// 涵蓋能力：標籤去掉「① 」編號與「1–4 年級・」前綴；「從這裡開始」這類導覽標籤不算能力
+const NOT_SKILL = new Set(['從這裡開始', 'Start here']);
+const cleanSkill = (s: string) =>
+  s.replace(/^[①-⑳]\s*/, '').replace(/^\d[–-]\d\s*年級\s*[・·]\s*/, '').trim();
+
+// 英文版：依 slug 換成英文；分組名稱另外對照（分組仍以中文原名當 key，順序不變）
+const units: (Unit & { gradeLabel: string; skillLabel: string })[] = rawUnits.map((u) => {
+  const tr = en ? UNITS_EN[u.slug] : undefined;
+  return {
+    ...u,
+    title: tr?.title ?? u.title,
+    desc: tr?.desc ?? u.desc,
+    skillLabel: tr?.skill ?? cleanSkill(u.skill),
+    gradeLabel: en ? (GRADES_EN[u.grade] ?? u.grade) : u.grade,
+  };
+});
+const groups = groupByGrade(units);
+const skillRows = groups
+  .map(({ units: list }) => ({
+    grade: (list[0] as (typeof units)[number]).gradeLabel,
+    skills: [
+      ...new Set(
+        (list as typeof units).map((u) => u.skillLabel).filter((s) => s && !NOT_SKILL.has(s))
+      ),
+    ],
+  }))
+  .filter((r) => r.skills.length > 0);
+
+const gameCards = games.map((g) => (en ? { ...g, ...g.en } : g));
+
+// 造訪統計：build 時讀 analytics 的公開總數（失敗回落備用值，見 lib/stats.ts）
+const usage = await fetchUsageStats();
+const visitStats = statCards(usage, lang);
+const visitPeriod = periodText(usage);
+// 報表截圖是固定那天拍的，日期跟著截圖走，不跟即時數字
+const shotPeriod = '2026-11-18 ～ 12-02';
+const contactEmail = 'u8961310@gmail.com';
+
+// 區塊標題共用樣式
+const h2 = 'text-xl font-bold sm:text-2xl';
+const h2sub = 'mt-1 text-sm text-muted';
+const eyebrow = 'mb-2 font-display text-xs font-medium uppercase tracking-[0.18em] text-brand-700';
+const card =
+  'rounded-xl border border-line bg-surface shadow-sm transition-[border-color,box-shadow] duration-200 hover:shadow-md';
+
+// ── SEO：教材清單的結構化資料（名稱、說明、網址取自建置時抓到的清單）──
+const pageTitle = t(
+  '教學 — 陳冠廷（蛋糕）｜K12 資訊課互動教材',
+  'Teaching — Cake Chen | Free Interactive K-12 Computer Science Lessons'
+);
+const pageDescription = t(
+  `免費的 K12 國小資訊課互動教材：${units.length} 個遊戲化單元，練滑鼠、鍵盤打字、運算思維、資訊安全與數位創作。純靜態、零安裝，教室電腦打開瀏覽器就能用。`,
+  `Free interactive computer science lessons for K-12: ${units.length} game-based units for mouse skills, keyboarding, computational thinking, online safety and digital art. Pure static, nothing to install — open a browser in the classroom and go.`
+);
+const personRef = { '@id': 'https://u8961310.github.io/#person' };
+const resource = (name: string, url: string, description: string, level?: string) => ({
+  '@type': 'LearningResource',
+  name,
+  url,
+  description,
+  learningResourceType: t('互動遊戲', 'Interactive game'),
+  // 教材本身是中文
+  inLanguage: 'zh-Hant-TW',
+  isAccessibleForFree: true,
+  audience: { '@type': 'EducationalAudience', educationalRole: 'student' },
+  ...(level ? { educationalLevel: level } : {}),
+  author: personRef,
+});
+const teachingJsonLd = [
+  {
+    '@type': 'ItemList',
+    name: t('K12 資訊課互動教材', 'Interactive K-12 computer science lessons'),
+    numberOfItems: games.length + units.length,
+    itemListElement: [
+      ...gameCards.map((g) => resource(g.title, `${portfolioUrl}${g.path}`, g.blurb, t('國小', 'Elementary school'))),
+      ...units.map((u) => resource(u.title, unitUrl(u.slug), u.desc, u.gradeLabel)),
+    ].map((item, i) => ({ '@type': 'ListItem', position: i + 1, item })),
+  },
+];
+---
+
+<Layout title={pageTitle} description={pageDescription} ogImage="teaching.png" jsonLd={teachingJsonLd} lang={lang}>
+  <header class="mb-10">
+    <p class="mb-4 font-display text-xs font-medium uppercase tracking-[0.18em] text-brand-700">
+      Teaching
+    </p>
+    <h1 class="mb-4 text-3xl font-bold sm:text-4xl">{t('教學', 'Teaching')}</h1>
+    <p class="max-w-prose text-muted">
+      {t(
+        '給 K12 孩子的資訊課互動教材。純靜態、零安裝，教室電腦打開瀏覽器就能用。',
+        'Interactive computer science lessons for K-12 kids. Pure static and nothing to install — just open a browser on any classroom computer.'
+      )}
+    </p>
+    {
+      en && (
+        <p class="mt-2 max-w-prose text-sm text-muted">
+          The games themselves are in Traditional Chinese (many with Zhuyin), designed for Taiwanese classrooms.
+        </p>
+      )
+    }
+  </header>
+
+  {/* ── 教學理念（中文是本人原文，2026-12-02；英文版為翻譯，使用者授權直接上線）── */}
+  <section class="mb-16" aria-labelledby="philosophy">
+    <div class="grid gap-8 rounded-xl border border-line bg-surface p-6 shadow-sm md:grid-cols-[1.35fr_1fr] md:gap-10 md:p-8">
+      <div class="flex flex-col">
+        <p class={eyebrow}>01 · Philosophy</p>
+        <h2 id="philosophy" class={`${h2} mb-4`}>{t('教學理念', 'Teaching philosophy')}</h2>
+        {
+          en ? (
+            <div class="space-y-4 text-[1.05rem] leading-relaxed">
+              <p>
+                I want elementary students to find computer class fun. Computer class isn’t just about learning to
+                operate a computer — it’s about learning to use computers to solve problems.
+              </p>
+              <p>
+                So when I design lessons, I build on learning theory and let children learn through play. Students
+                often come up to me after class and say, “I want to play again!” — those are my happiest moments.
+              </p>
+              <p>I hope every child leaves the classroom carrying what they learned on the computer with them.</p>
+            </div>
+          ) : (
+            /* <wbr> 只標可斷行的片語邊界（.phrase-wrap 讓其他地方不拆字），文字本身是使用者原文 */
+            <div class="prose-zh phrase-wrap space-y-4 text-[1.05rem]">
+              <p>
+                我希望<wbr />小學生<wbr />上電腦課的時候，是覺得<wbr />有趣的。電腦課<wbr />不只是<wbr />學操作，更是<wbr />學會<wbr />用電腦<wbr />來解決問題。
+              </p>
+              <p>
+                所以<wbr />設計教材時，我以<wbr />教學理論<wbr />為基礎，讓孩子<wbr />從遊戲中<wbr />學習。常有學生<wbr />下課時<wbr />主動說<wbr />「還想再玩」，這是我<wbr />最開心的<wbr />時刻。
+              </p>
+              <p>希望<wbr />每個孩子<wbr />離開教室時，都能把<wbr />電腦上的知識<wbr />帶走。</p>
+            </div>
+          )
+        }
+
+        {/* 聯絡（2026-12-02 使用者指定公開此信箱） */}
+        <div class="mt-8 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between md:mt-auto">
+          <div>
+            <p class="text-sm font-bold">{t('想在課堂上使用，或有合作想法？', 'Want to use these in class, or collaborate?')}</p>
+            <p class="mt-0.5 text-sm text-muted">{t('歡迎來信，我會盡快回覆。', 'Drop me a line — I’ll get back to you soon.')}</p>
+          </div>
+          <a
+            href={`mailto:${contactEmail}`}
+            class="group inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-[background-color,box-shadow] duration-200 hover:bg-brand-700 hover:shadow-md dark:text-stone-950"
+          >
+            <Icon name="envelope" class="h-4 w-4 transition-transform duration-200 group-hover:-rotate-6" />
+            {contactEmail}
+          </a>
+        </div>
+      </div>
+      <div class="flex flex-col justify-center gap-5 border-t border-line pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-10">
+        <p class="text-sm leading-relaxed text-muted">
+          {t(
+            '這些教材目前免費提供使用，已有多所學校在課堂上使用。',
+            'These lessons are free to use and already in classrooms at many schools.'
+          )}
+        </p>
+        <StatTiles stats={visitStats} />
+        <a href="#usage" class="group inline-flex w-fit items-center gap-1 text-xs text-muted hover:text-brand-700">
+          <span class="underline decoration-line underline-offset-4 group-hover:decoration-brand-600">
+            {t(`${visitPeriod} 造訪統計，看報表`, `Visits ${visitPeriod} — see the report`)}
+          </span>
+          <span aria-hidden="true" class="inline-block transition-transform duration-300 group-hover:translate-y-0.5">↓</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {/* ── 遊戲化新作（跨單元，手動策展：src/data/games.ts）── */}
+  {
+    gameCards.length > 0 && (
+      <section class="mb-16" aria-labelledby="games">
+        <div class="mb-5">
+          <p class={eyebrow}>02 · Games</p>
+          <h2 id="games" class={h2}>{t('遊戲化新作', 'New game-based worlds')}</h2>
+          <p class={h2sub}>{t('把單元串成一整個遊戲世界', 'Units stitched together into whole game worlds')}</p>
+        </div>
+
+        <ul class="grid gap-3 sm:grid-cols-3">
+          {gameCards.map((g) => (
+            <li>
+              <a href={`${portfolioUrl}${g.path}`} rel="noopener" class={`group flex h-full flex-col gap-3 p-5 ${card}`}>
+                <span class="flex items-center justify-between gap-3">
+                  <span
+                    aria-hidden="true"
+                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-2xl"
+                    style={`background:color-mix(in oklab, ${g.color} 14%, transparent)`}
+                  >
+                    {g.cover}
+                  </span>
+                  <span
+                    class="rounded px-1.5 py-0.5 text-[0.7rem] font-medium"
+                    style={`background:color-mix(in oklab, ${g.color} 16%, transparent); color:${g.color}`}
+                  >
+                    {g.tag}
+                  </span>
+                </span>
+                <span class="text-base font-bold">{g.title}</span>
+                <span class="block text-sm leading-relaxed text-muted">{g.blurb}</span>
+                <span class="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-medium text-brand-700">
+                  {t('開始玩', 'Play')}
+                  <Icon name="arrow-right" class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {/* ── 互動單元：依年級／主題分組 ── */}
+  <section class="mb-16" aria-labelledby="units">
+    <div class="mb-6">
+      <p class={eyebrow}>03 · Units</p>
+      <h2 id="units" class={h2}>{t('互動單元', 'Interactive units')}</h2>
+      <p class={h2sub}>
+        {t(
+          `目前 ${units.length} 個單元上線，依年級與主題分組，點卡片直接玩。`,
+          `${units.length} units live, grouped by grade and theme — tap a card to play.`
+        )}
+      </p>
+    </div>
+
+    {
+      groups.map(({ units: list }) => (
+        <div class="mb-10 last:mb-0">
+          <h3 class="mb-3 flex items-baseline gap-2 border-b border-line pb-2 text-base font-bold">
+            {(list[0] as (typeof units)[number]).gradeLabel}
+            <span class="text-xs font-normal text-muted">
+              {t(`${list.length} 個單元`, `${list.length} ${list.length === 1 ? 'unit' : 'units'}`)}
+            </span>
+          </h3>
+
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {(list as typeof units).map((u) => (
+              <li>
+                <a href={unitUrl(u.slug)} rel="noopener" class={`group flex h-full gap-4 p-4 ${card}`} style={`--unit:${u.color}`}>
+                  <span
+                    aria-hidden="true"
+                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-xl"
+                    style={`background:color-mix(in oklab, ${u.color} 14%, transparent)`}
+                  >
+                    {u.cover}
+                  </span>
+
+                  <span class="min-w-0 flex-1">
+                    <span class="mb-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <span class="font-bold">{u.title}</span>
+                      {u.skillLabel && (
+                        <span
+                          class="rounded px-1.5 py-0.5 text-[0.7rem] font-medium"
+                          style={`background:color-mix(in oklab, ${u.color} 16%, transparent); color:${u.color}`}
+                        >
+                          {u.skillLabel}
+                        </span>
+                      )}
+                    </span>
+                    {u.desc && <span class="block text-sm leading-relaxed text-muted">{u.desc}</span>}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </section>
+
+  {/* ── 涵蓋能力 ── */}
+  {
+    skillRows.length > 0 && (
+      <section class="mb-16" aria-labelledby="skills">
+        <div class="mb-5">
+          <p class={eyebrow}>04 · Skills</p>
+          <h2 id="skills" class={h2}>{t('涵蓋能力', 'Skills covered')}</h2>
+          <p class={h2sub}>{t('每個區塊練到的能力', 'What each group practices')}</p>
+        </div>
+        <dl class="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+          {skillRows.map((r) => (
+            <div class="grid gap-2 px-5 py-3.5 sm:grid-cols-[14rem_1fr] sm:items-baseline sm:gap-4">
+              <dt class="text-sm font-bold">{r.grade}</dt>
+              <dd class="flex flex-wrap gap-1.5">
+                {r.skills.map((s) => (
+                  <span class="rounded-md bg-canvas px-2 py-0.5 text-xs text-muted ring-1 ring-line ring-inset">
+                    {s}
+                  </span>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    )
+  }
+
+  {/* ── 使用狀況（報表截圖）── */}
+  <section id="usage" class="mb-16 scroll-mt-24" aria-labelledby="usage-title">
+    <div class="mb-5">
+      <p class={eyebrow}>05 · Usage</p>
+      <h2 id="usage-title" class={h2}>{t('使用狀況', 'Usage')}</h2>
+      <p class={h2sub}>
+        {t(
+          `造訪來源報表截圖（${shotPeriod}），只列總數與來源類型，不公開學校名單。`,
+          `Visit-source report (${shotPeriod}) showing totals and source types only — school names are not published.`
+        )}
+      </p>
+    </div>
+    <img
+      src="/img/visits-2026-12-02.png"
+      alt={t(
+        '造訪來源報表：2026-11-18 至 12-02 共 82 所學校、1,844 台不重複裝置、8,860 次瀏覽，77% 來自學校網路',
+        'Visit-source report, 2026-11-18 to 12-02: 82 schools, 1,844 unique devices, 8,860 page views; 77% from school networks'
+      )}
+      width="1008"
+      height="737"
+      loading="lazy"
+      class="w-full rounded-xl border border-line shadow-sm"
+    />
+  </section>
+
+  {/* ── 導流 ── */}
+  <div class="flex flex-col gap-4 rounded-xl border border-line bg-surface p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-sm text-muted">
+      {t(
+        '完整作品集另有學生樂園入口與計分徽章，適合直接投影給學生用。',
+        'The full portfolio has a student entry island and score badges — ready to project straight to the class.'
+      )}
+    </p>
+    <a
+      href={portfolioUrl}
+      rel="noopener"
+      class="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-brand-700 dark:text-stone-950"
+    >
+      {t('前往 edtech-portfolio', 'Go to edtech-portfolio')}
+      <Icon name="arrow-right" class="h-4 w-4" />
+    </a>
+  </div>
+
+  {
+    source === 'snapshot' && (
+      <p class="mt-8 text-xs text-muted">
+        {t('（此清單來自建置時的快照，edtech-portfolio 當下解析失敗）', '(This list is a build-time snapshot; parsing edtech-portfolio failed.)')}
+      </p>
+    )
+  }
+</Layout>

@@ -1,0 +1,374 @@
+---
+/**
+ * 首頁版面（中英共用）。pages/index.astro 與 pages/en/index.astro 各帶 lang 呼叫。
+ * 文字用 t('中文', 'English') 就近寫。
+ */
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import DotField from '../components/DotField.astro';
+import StatTiles from '../components/StatTiles.astro';
+import { fetchUnits, unitUrl, portfolioUrl } from '../lib/units';
+import { fetchUsageStats, statCards, periodText } from '../lib/stats';
+import { games } from '../data/games';
+import { makeT, localize, type Lang } from '../lib/i18n';
+import { UNITS_EN, GRADES_EN } from '../i18n/units-en';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = makeT(lang);
+const en = lang === 'en';
+const href = (p: string) => localize(p, lang);
+
+// 單元數跟教學頁同一個來源，不手寫（2026-12-02 原本寫死 21，實際已 37）
+const { units } = await fetchUnits();
+const usage = await fetchUsageStats();
+
+// 最新單元：依單元編號取最大的 3 個（units 已按編號由小到大排）；英文版有翻譯就用翻譯
+const latestUnits = [...units]
+  .filter((u) => /^unit\d+/.test(u.slug))
+  .slice(-3)
+  .reverse()
+  .map((u) => {
+    const tr = en ? UNITS_EN[u.slug] : undefined;
+    return {
+      ...u,
+      title: tr?.title ?? u.title,
+      desc: tr?.desc ?? u.desc,
+      grade: en ? (GRADES_EN[u.grade] ?? u.grade) : u.grade,
+    };
+  });
+
+const gameCards = games.map((g) => (en ? { ...g, title: g.en.title, blurb: g.en.blurb } : g));
+
+const contactEmail = 'u8961310@gmail.com';
+const eyebrow = 'mb-2 font-display text-xs font-medium uppercase tracking-[0.18em] text-brand-700';
+const h2 = 'text-xl font-bold sm:text-2xl';
+const card =
+  'group flex h-full flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md';
+
+// TODO(P2)：定位文字與資歷是草稿（取自作品集「關於我」與原首頁說明），請改成你自己的說法
+const tagline = t('校園網路維運 × K12 資訊教育', 'Campus Network Operations × K‑12 CS Education'); // K‑12 用不斷行連字號（U+2011），只用在畫面、不進 meta
+const intro = t(
+  '在大學管網路與系統，也替 K12 的孩子做資訊課教材。用工程的方法做教學的事，也用教學的角度寫程式。',
+  'I run networks and systems at a university and build computer science lessons for K‑12 kids — bringing an engineer’s methods to teaching, and a teacher’s perspective to code.'
+);
+
+// 資歷卡：不寫年份、不寫學校名稱，只寫已公開過的事實
+const credentials = [
+  {
+    icon: 'server-stack' as const,
+    title: t('大學網路組組長', 'University Network Section Lead'),
+    note: t('校園網路、主機與帳號服務維運', 'Campus network, servers and account services'),
+    current: true,
+  },
+  {
+    icon: 'code-bracket' as const,
+    title: t('軟體工程師', 'Software Engineer'),
+    note: t('十年以上開發經驗', '10+ years of development experience'),
+    current: false,
+  },
+  {
+    icon: 'academic-cap' as const,
+    title: t('前國小資訊教師', 'Former Elementary School Computer Teacher'),
+    note: t('把課堂需求直接做成教材', 'Turned classroom needs directly into lessons'),
+    current: false,
+  },
+];
+
+// 專長三欄
+const expertise = [
+  {
+    href: href('/teaching/'),
+    icon: 'academic-cap' as const,
+    no: '01',
+    en: 'Learning Design',
+    label: t('教學設計與互動教材', 'Learning Design & Interactive Lessons'),
+    desc: t(
+      '依教學理論設計遊戲化單元，練滑鼠、打字、運算思維與資訊安全；免安裝、免登入。',
+      'Game-based units grounded in learning theory, covering mouse skills, typing, computational thinking and online safety — no install, no login.'
+    ),
+    meta: t(`${units.length} 個互動單元`, `${units.length} interactive units`),
+  },
+  {
+    href: href('/dev/'),
+    icon: 'server-stack' as const,
+    no: '02',
+    en: 'Campus IT',
+    label: t('校園網路與系統維運', 'Campus Network & Systems'),
+    desc: t(
+      '網路設備、主機基線、監控告警與文件化，讓服務穩定、交接有據。',
+      'Network gear, server baselines, monitoring and alerting, and documentation — stable services and clean handovers.'
+    ),
+    meta: t('技術與專案', 'Engineering & projects'),
+  },
+  {
+    href: href('/dev/'),
+    icon: 'bolt' as const,
+    no: '03',
+    en: 'Automation',
+    label: t('流程自動化與工具開發', 'Workflow Automation & Tools'),
+    desc: t(
+      '把重複的行政與維運工作寫成工具，省下人力、減少出錯。',
+      'Turning repetitive admin and operations work into tools that save time and reduce errors.'
+    ),
+    meta: t('GitHub 公開專案', 'Open source on GitHub'),
+  },
+];
+
+const pageTitle = t(
+  '陳冠廷（蛋糕）｜校園網路維運 × K12 資訊教育',
+  'Cake Chen (陳冠廷) | Campus Network Operations × K-12 CS Education'
+);
+const pageDesc = t(
+  '陳冠廷（蛋糕）的個人網站：大學網路組組長、軟體工程師、前國小資訊教師。免費 K12 資訊課互動教材、校園網路維運與流程自動化的公開專案。',
+  'Personal site of Cake Chen (陳冠廷): university network section lead, software engineer and former elementary-school computer teacher. Free interactive K-12 computer science lessons, campus network operations and open-source automation projects.'
+);
+---
+
+<Layout title={pageTitle} description={pageDesc} lang={lang}>
+  {/* ── 形象區：左邊姓名／定位／行動按鈕，右邊資歷卡。isolate 讓點陣只退到本區塊底層 ── */}
+  <section class="relative isolate -mx-6 px-6 pb-16 pt-2 sm:pb-20 sm:pt-2">
+    <DotField />
+
+    <div class="relative grid items-center gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+      <div>
+        {/* 免費標籤：白到淺灰的微漸層＋上緣高光＋分層陰影，做出微立體；左側綠色小標同樣有內高光 */}
+        <a
+          href={href('/teaching/')}
+          class="group mb-8 inline-flex max-w-full items-center gap-3 rounded-lg border border-line bg-gradient-to-b from-surface to-canvas py-1.5 pl-1.5 pr-3.5 text-sm shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_1px_2px_rgb(16_29_27/0.06),0_6px_16px_-6px_rgb(16_29_27/0.14)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-px hover:border-brand-200 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_2px_4px_rgb(16_29_27/0.06),0_12px_24px_-8px_rgb(16_29_27/0.18)] motion-reduce:hover:translate-y-0 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_6px_16px_-6px_rgb(0_0_0/0.5)]"
+        >
+          <span class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-gradient-to-b from-brand-600 to-brand-700 px-2.5 py-1 text-[13px] font-bold tracking-wide text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_1px_2px_rgb(15_118_110/0.4)] dark:from-brand-500 dark:to-brand-600 dark:text-stone-950">
+            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="h-3.5 w-3.5">
+              <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+            </svg>
+            {t('免費使用', 'Free to use')}
+          </span>
+          <span class="min-w-0 text-muted">
+            {en ? <>Used in classrooms at <strong class="font-display text-[15px] font-bold text-ink">{usage.schools}</strong> schools</> : <>已有 <strong class="font-display text-[15px] font-bold text-ink">{usage.schools}</strong> 所學校在課堂上使用</>}
+          </span>
+          <Icon name="arrow-right" class="h-4 w-4 shrink-0 text-muted transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-brand-700" />
+        </a>
+
+        <p class="mb-3 flex items-center gap-3 font-display text-xs font-medium uppercase tracking-[0.28em] text-brand-700">
+          <span aria-hidden="true" class="h-px w-8 bg-brand-500"></span>{t('Cake Chen', 'Engineer · Educator')}
+        </p>
+
+        <h1 class="mb-5 text-5xl font-black leading-[1.1] tracking-[0.04em] sm:text-[64px]">
+          {en ? <>Cake Chen<span class="ml-3 align-middle text-xl font-medium tracking-normal text-muted sm:text-2xl">陳冠廷</span></> : <>陳冠廷<span class="ml-3 align-middle text-xl font-medium tracking-normal text-muted sm:text-2xl">（蛋糕）</span></>}
+        </h1>
+
+        <p class="mb-4 text-lg font-bold text-brand-700 sm:text-xl">{tagline}</p>
+
+        <p class:list={[en ? 'leading-relaxed' : 'prose-zh', 'mb-9 max-w-xl text-base text-muted sm:text-[17px]']}>{intro}</p>
+
+        <div class="flex flex-wrap gap-3">
+          <a
+            href={href('/teaching/')}
+            class="group inline-flex items-center gap-2 rounded-lg bg-brand-700 px-5 py-3 text-sm font-medium text-white shadow-sm transition-[background-color,box-shadow] duration-200 hover:bg-brand-600 dark:bg-brand-500 dark:text-stone-950 hover:shadow-md"
+          >
+            {t('看互動教材', 'Explore the lessons')}
+            <Icon name="arrow-right" class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+          </a>
+          <a
+            href="#contact-box"
+            class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-5 py-3 text-sm font-medium transition-[border-color,color] duration-200 hover:border-brand-500 hover:text-brand-700"
+          >
+            <Icon name="envelope" class="h-4 w-4" />
+            {t('聯絡我', 'Contact')}
+          </a>
+        </div>
+      </div>
+
+      {/* 資歷卡：明亮履歷風。白底細框、頂端品牌色線、資歷用時間軸串起來 */}
+      <aside class="relative">
+        <div aria-hidden="true" class="absolute -inset-4 -z-10 rounded-3xl bg-gradient-to-br from-brand-500/15 to-transparent blur-2xl"></div>
+        <div class="relative overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04),0_20px_48px_-24px_rgb(16_29_27/0.25)]">
+          <div aria-hidden="true" class="h-1 bg-gradient-to-r from-brand-700 via-brand-500 to-brand-200"></div>
+
+          <div class="p-7 sm:p-8">
+            <div class="flex items-center gap-5">
+              <span
+                aria-hidden="true"
+                class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-brand-200 bg-brand-50 text-2xl font-black text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10"
+              >陳</span>
+              <div>
+                <p class="text-2xl font-bold tracking-[0.08em]">{t('陳冠廷', 'Cake Chen')}</p>
+                <p class="mt-1 font-display text-[11px] font-medium uppercase tracking-[0.2em] text-muted">
+                  Network Lead · Engineer · Educator
+                </p>
+              </div>
+            </div>
+
+            <p class="mb-4 mt-7 font-display text-[11px] font-medium uppercase tracking-[0.2em] text-brand-700">Experience</p>
+
+            <ol class="relative space-y-5 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-px before:bg-line">
+              {
+                credentials.map((c) => (
+                  <li class="relative flex gap-4 pl-0">
+                    <span
+                      aria-hidden="true"
+                      class:list={[
+                        'relative z-10 mt-1.5 h-[15px] w-[15px] shrink-0 rounded-full border-2',
+                        c.current
+                          ? 'border-brand-600 bg-brand-600 shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-brand-500)_20%,transparent)]'
+                          : 'border-line bg-surface',
+                      ]}
+                    ></span>
+                    <span class="min-w-0 flex-1">
+                      <span class="flex flex-wrap items-center gap-2 text-base font-bold">
+                        {c.title}
+                        {c.current && (
+                          <span class="rounded-md bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand-700 ring-1 ring-inset ring-brand-500/30 dark:bg-brand-500/10">
+                            {t('現任', 'Current')}
+                          </span>
+                        )}
+                      </span>
+                      <span class="mt-0.5 block text-sm text-muted">{c.note}</span>
+                    </span>
+                  </li>
+                ))
+              }
+            </ol>
+          </div>
+
+          <a
+            href={`mailto:${contactEmail}`}
+            class="group flex items-center justify-between gap-3 border-t border-line bg-canvas/60 px-7 py-4 text-sm transition-colors duration-200 hover:bg-brand-50 sm:px-8 dark:hover:bg-brand-500/10"
+          >
+            <span class="flex items-center gap-2 text-muted">
+              <Icon name="envelope" class="h-4 w-4 text-brand-700" />
+              {contactEmail}
+            </span>
+            <Icon name="arrow-right" class="h-4 w-4 text-brand-700 transition-transform duration-200 group-hover:translate-x-1" />
+          </a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  {/* ── 專長三欄 ── */}
+  <section aria-labelledby="expertise">
+    <div class="mb-6">
+      <p class={eyebrow}>Expertise</p>
+      <h2 id="expertise" class={h2}>{t('我在做的三件事', 'What I do')}</h2>
+    </div>
+    <div class="grid gap-4 md:grid-cols-3">
+      {
+        expertise.map((t) => (
+          <a
+            href={t.href}
+            class="group relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface p-7 shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md"
+          >
+            <span aria-hidden="true" class="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-brand-500 transition-transform duration-300 group-hover:scale-x-100"></span>
+            <span class="mb-5 flex items-center justify-between">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-brand-50 text-brand-700 transition-colors duration-200 group-hover:bg-brand-100 dark:bg-brand-500/10 dark:group-hover:bg-brand-500/20">
+                <Icon name={t.icon} class="h-5 w-5" />
+              </span>
+              <span class="font-display text-3xl font-bold text-line transition-colors duration-200 group-hover:text-brand-200 dark:group-hover:text-brand-500/40">{t.no}</span>
+            </span>
+            <span class="mb-1 font-display text-[11px] font-medium uppercase tracking-[0.18em] text-brand-700">{t.en}</span>
+            <h3 class="mb-2 text-lg font-bold">{t.label}</h3>
+            <p class="prose-zh mb-6 text-sm text-muted">{t.desc}</p>
+            <span class="mt-auto inline-flex items-center gap-2 text-xs font-medium text-muted transition-colors duration-200 group-hover:text-brand-700">
+              {t.meta}
+              <Icon name="arrow-right" class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none" />
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  {/* ── 使用狀況（數字來自 analytics 公開總數，build 時讀）── */}
+  <section class="mt-20" aria-labelledby="impact">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class={eyebrow}>Impact</p>
+        <h2 id="impact" class={h2}>{t('免費教材，已經在這些教室裡', 'Free lessons, already in classrooms')}</h2>
+      </div>
+      <p class="text-xs text-muted">{periodText(usage)} {t('造訪統計', 'visit statistics')}</p>
+    </div>
+    <StatTiles stats={statCards(usage, lang)} layout="row" />
+  </section>
+
+  {/* ── 精選遊戲 ── */}
+  <section class="mt-20" aria-labelledby="featured-games">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class={eyebrow}>Games</p>
+        <h2 id="featured-games" class={h2}>{t('精選遊戲', 'Featured games')}</h2>
+      </div>
+      <a href={href('/teaching/')} class="group inline-flex items-center gap-1 text-sm font-medium text-brand-700">
+        {t(`看全部 ${units.length} 個單元`, `See all ${units.length} units`)}
+        <Icon name="arrow-right" class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+      </a>
+    </div>
+    <ul class="grid gap-3 sm:grid-cols-3">
+      {
+        gameCards.map((g) => (
+          <li>
+            <a href={`${portfolioUrl}${g.path}`} rel="noopener" class={card}>
+              <span
+                aria-hidden="true"
+                class="flex h-12 w-12 items-center justify-center rounded-lg text-2xl"
+                style={`background:color-mix(in oklab, ${g.color} 14%, transparent)`}
+              >
+                {g.cover}
+              </span>
+              <span class="font-bold">{g.title}</span>
+              <span class="prose-zh text-sm text-muted">{g.blurb}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {/* ── 最新單元 ── */}
+  <section class="mt-20" aria-labelledby="latest-units">
+    <div class="mb-6">
+      <p class={eyebrow}>Latest</p>
+      <h2 id="latest-units" class={h2}>{t('最新單元', 'Latest units')}</h2>
+    </div>
+    <ul class="grid gap-3 sm:grid-cols-3">
+      {
+        latestUnits.map((u) => (
+          <li>
+            <a href={unitUrl(u.slug)} rel="noopener" class={card}>
+              <span class="flex items-center justify-between gap-3">
+                <span
+                  aria-hidden="true"
+                  class="flex h-12 w-12 items-center justify-center rounded-lg text-xl"
+                  style={`background:color-mix(in oklab, ${u.color} 14%, transparent)`}
+                >
+                  {u.cover}
+                </span>
+                <span class="text-xs text-muted">{u.grade}</span>
+              </span>
+              <span class="font-bold">{u.title}</span>
+              {u.desc && <span class="prose-zh text-sm text-muted">{u.desc}</span>}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {/* ── 聯絡 ── */}
+  <section id="contact-box" class="mt-20 flex scroll-mt-24 flex-col gap-5 rounded-2xl border border-line bg-surface p-7 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-9" aria-labelledby="contact">
+    <div>
+      <p class={eyebrow}>Contact</p>
+      <h2 id="contact" class={h2}>{t('想在課堂上使用，或有合作想法？', 'Want to use these in class, or collaborate?')}</h2>
+      <p class="mt-1 text-sm text-muted">{t('教材免費、免登入；也歡迎聊校園網路與流程自動化。', 'The lessons are free with no login. Happy to talk campus networks and automation, too.')}</p>
+    </div>
+    <a
+      href={`mailto:${contactEmail}`}
+      class="group inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-brand-600 px-5 py-3 text-sm font-medium text-white shadow-sm transition-[background-color,box-shadow] duration-200 hover:bg-brand-700 hover:shadow-md dark:text-stone-950"
+    >
+      <Icon name="envelope" class="h-4 w-4 transition-transform duration-200 group-hover:-rotate-6" />
+      {contactEmail}
+    </a>
+  </section>
+</Layout>

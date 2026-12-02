@@ -40,6 +40,15 @@ src/
 └── styles/global.css       Tailwind + 字型 + 主題 token
 ```
 
+## 中英雙語（2026-12-02）
+
+- 版面寫在 `src/views/*.astro`（收 `lang`），`src/pages/x.astro` 與 `src/pages/en/x.astro` 只是各帶 `lang` 呼叫同一個 view —— **改版只改 view**，不要在 pages 裡寫內容
+- 文字就近寫 `t('中文', 'English')`（`src/lib/i18n.ts`）；站內連結用 `localize(href, lang)`
+- 新增有英文版的頁面：建 view＋兩個 page 檔，並把中文路徑加進 `i18n.ts` 的 `TRANSLATED`（hreflang、切換鈕、sitemap 都讀它）
+- 單元清單是 build 時解析 edtech-portfolio 的 list.html（中文）；英文靠 `src/i18n/units-en.ts` 依 slug 對照，**對方新增單元要回來補一筆**，沒補英文頁會顯示中文
+- 英文頁的字型、字距、兩端對齊在 `global.css` 的 `html:lang(en)` 另設（Noto Sans TC 會把英文引號排成全形）
+- SEO 文字（title／description／JSON-LD）只用一般連字號；`K‑12`（U+2011 不斷行）只能用在畫面文字
+
 主題色 token 定義在 `global.css` 的 `@theme`：
 `--color-teach-*`（教學軌）、`--color-dev-*`（技術軌）。
 

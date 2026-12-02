@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
+import { LANGS, TRANSLATED, langOf, zhPath, localize, altPath, makeT, type Lang } from '../lib/i18n';
 
 interface Props {
   title: string;
@@ -9,14 +10,37 @@ interface Props {
   ogImage?: string;
   /** 該頁額外的 schema.org 節點（會併進全站的 @graph） */
   jsonLd?: Record<string, unknown>[];
+  /** 省略時依網址判斷（/en/ 開頭＝英文） */
+  lang?: Lang;
 }
+
+const path = Astro.url.pathname;
+const lang: Lang = Astro.props.lang ?? langOf(path);
+const t = makeT(lang);
+const L = LANGS[lang];
 
 const {
   title,
-  description = '陳冠廷（蛋糕）的個人網站 —— 校園網路維運與 K12 資訊教育',
+  description = t(
+    '陳冠廷（蛋糕）的個人網站 —— 校園網路維運與 K12 資訊教育',
+    'Cake Chen (陳冠廷) — campus network operations and K-12 computer science education.'
+  ),
   ogImage = 'home.png',
   jsonLd = [],
 } = Astro.props;
+
+// hreflang：有翻譯的頁面互相標註，x-default 指中文
+const zh = zhPath(path);
+const hasAlt = TRANSLATED.has(zh);
+const alternates = hasAlt
+  ? [
+      { hreflang: 'zh-Hant-TW', href: new URL(zh, Astro.site).href },
+      { hreflang: 'en', href: new URL(localize(zh, 'en'), Astro.site).href },
+      { hreflang: 'x-default', href: new URL(zh, Astro.site).href },
+    ]
+  : [];
+const switchHref = altPath(path);
+const siteName = t('陳冠廷（蛋糕）', 'Cake Chen');
 
 // Astro.site 來自 astro.config.mjs 的 site 設定
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -34,19 +58,25 @@ const structuredData = {
       '@type': 'Person',
       '@id': personId,
       name: '陳冠廷',
-      alternateName: '蛋糕',
+      alternateName: ['蛋糕', 'Cake Chen'],
       url: siteUrl,
-      jobTitle: '軟體工程師',
-      description: '前國小資訊教師、軟體工程師；製作免費的 K12 資訊課互動教材，也做校園網路維運。',
-      knowsAbout: ['K12 資訊教育', '遊戲化教學', '運算思維', '校園網路維運', '流程自動化'],
+      jobTitle: t('大學網路組組長', 'University Network Section Lead'),
+      description: t(
+        '大學網路組組長、軟體工程師、前國小資訊教師；製作免費的 K12 資訊課互動教材。',
+        'University network section lead, software engineer and former elementary-school computer teacher who builds free interactive K-12 computer science lessons.'
+      ),
+      knowsAbout: t(
+        ['K12 資訊教育', '遊戲化教學', '運算思維', '校園網路維運', '流程自動化'],
+        ['K-12 computer science education', 'Game-based learning', 'Computational thinking', 'Campus network operations', 'Workflow automation']
+      ),
       sameAs: ['https://github.com/u8961310', 'https://u8961310.github.io/edtech-portfolio/portfolio.html'],
     },
     {
       '@type': 'WebSite',
       '@id': websiteId,
       url: siteUrl,
-      name: '陳冠廷（蛋糕）',
-      inLanguage: 'zh-Hant-TW',
+      name: siteName,
+      inLanguage: L.html,
       author: { '@id': personId },
       publisher: { '@id': personId },
     },
@@ -56,7 +86,7 @@ const structuredData = {
       url: canonical.href,
       name: title,
       description,
-      inLanguage: 'zh-Hant-TW',
+      inLanguage: L.html,
       isPartOf: { '@id': websiteId },
       author: { '@id': personId },
       primaryImageOfPage: ogUrl.href,
@@ -67,16 +97,15 @@ const structuredData = {
 
 // 內部連結一律帶結尾斜線，跟 canonical／sitemap 一致，少一次轉址
 const nav = [
-  { href: '/teaching/', label: '教學' },
-  { href: '/dev/', label: '技術' },
+  { href: localize('/teaching/', lang), label: t('教學', 'Teaching') },
+  { href: localize('/dev/', lang), label: t('技術', 'Engineering') },
 ];
 
-const path = Astro.url.pathname;
 const isActive = (href: string) => (path.endsWith('/') ? path : `${path}/`) === href;
 ---
 
 <!doctype html>
-<html lang="zh-Hant-TW">
+<html lang={L.html}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -91,11 +120,13 @@ const isActive = (href: string) => (path.endsWith('/') ? path : `${path}/`) === 
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0f0e" />
 
     <meta name="description" content={description} />
-    <meta name="author" content="陳冠廷（蛋糕）" />
+    <meta name="author" content={siteName} />
     <meta name="robots" content="index, follow, max-image-preview:large" />
 
-    <meta property="og:site_name" content="陳冠廷（蛋糕）" />
-    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:locale" content={L.og} />
+    <meta property="og:locale:alternate" content={LANGS[lang === 'en' ? 'zh' : 'en'].og} />
+    {alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={title} />
@@ -103,7 +134,7 @@ const isActive = (href: string) => (path.endsWith('/') ? path : `${path}/`) === 
     <meta property="og:image" content={ogUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${title} — 預覽圖`} />
+    <meta property="og:image:alt" content={t(`${title} — 預覽圖`, `${title} — preview`)} />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
@@ -137,22 +168,22 @@ const isActive = (href: string) => (path.endsWith('/') ? path : `${path}/`) === 
       href="#main"
       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
     >
-      跳到主要內容
+      {t('跳到主要內容', 'Skip to main content')}
     </a>
 
     <header class="border-b border-line bg-surface/85 backdrop-blur">
       <nav
-        class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"
-        aria-label="主導覽"
+        class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-5"
+        aria-label={t('主導覽', 'Main navigation')}
       >
         <a
-          href="/"
-          class="font-display text-base font-bold transition-colors hover:text-brand-700"
+          href={localize('/', lang)}
+          class="shrink-0 whitespace-nowrap font-display text-[15px] font-bold sm:text-base transition-colors hover:text-brand-700"
         >
-          陳冠廷<span class="text-muted">（蛋糕）</span>
+          {lang === 'en' ? <>Cake Chen<span class="ml-1.5 hidden text-muted sm:inline">陳冠廷</span></> : <>陳冠廷<span class="text-muted">（蛋糕）</span></>}
         </a>
 
-        <ul class="flex items-center gap-7 text-sm">
+        <ul class="flex items-center gap-2.5 whitespace-nowrap text-[13px] sm:gap-7 sm:text-sm">
           {
             nav.map((item) => (
               <li>
@@ -172,10 +203,22 @@ const isActive = (href: string) => (path.endsWith('/') ? path : `${path}/`) === 
             ))
           }
           <li>
+            {/* 語言切換：連到同一頁的另一種語言（沒有翻譯的頁面回對方首頁） */}
+            <a
+              href={switchHref}
+              hreflang={lang === 'en' ? 'zh-Hant-TW' : 'en'}
+              lang={lang === 'en' ? 'zh-Hant-TW' : 'en'}
+              aria-label={t('Switch to English', '切換成中文')}
+              class="whitespace-nowrap rounded-md border border-line px-1.5 py-1 font-display sm:px-2 text-xs font-medium text-muted transition-colors hover:border-brand-500 hover:text-brand-700"
+            >
+              {L.switchLabel}
+            </a>
+          </li>
+          <li class="hidden sm:block">
             <a
               href="https://github.com/u8961310"
               rel="noopener"
-              aria-label="GitHub 個人頁面"
+              aria-label={t('GitHub 個人頁面', 'GitHub profile')}
               class="block text-muted transition-colors hover:text-ink"
             >
               <Icon name="github" class="h-5 w-5" />
@@ -185,8 +228,8 @@ const isActive = (href: string) => (path.endsWith('/') ? path : `${path}/`) === 
             <button
               id="theme-toggle"
               type="button"
-              aria-label="切換亮色／深色模式"
-              class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
+              aria-label={t('切換亮色／深色模式', 'Toggle light / dark mode')}
+              class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted sm:h-9 sm:w-9 transition-colors hover:bg-canvas hover:text-ink"
             >
               <Icon name="moon" class="h-5 w-5 dark:hidden" />
               <Icon name="sun" class="hidden h-5 w-5 dark:block" />
@@ -196,7 +239,7 @@ const isActive = (href: string) => (path.endsWith('/') ? path : `${path}/`) === 
       </nav>
     </header>
 
-    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-6 py-16 sm:py-20">
+    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-6 pb-16 pt-8 sm:pb-20 sm:pt-10">
       <slot />
     </main>
 
@@ -204,7 +247,7 @@ const isActive = (href: string) => (path.endsWith('/') ? path : `${path}/`) === 
       <div
         class="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between"
       >
-        <p>© {new Date().getFullYear()} 陳冠廷（蛋糕）</p>
+        <p>© {new Date().getFullYear()} {siteName}</p>
         <a
           href="https://github.com/u8961310"
           rel="noopener"

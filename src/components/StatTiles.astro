@@ -1,0 +1,106 @@
+---
+/**
+ * 使用統計數字卡（教學頁理念卡、首頁共用）。
+ * 捲進畫面時方塊依序浮上、數字從 0 跳到實際值；
+ * 系統設「減少動態」就不動，沒有 JS 時直接顯示最終數字。
+ */
+import Icon from './Icon.astro';
+
+interface Stat {
+  num: number;
+  value: string;
+  unit: string;
+  label: string;
+  icon: 'building-library' | 'computer-desktop' | 'eye';
+}
+interface Props {
+  stats: Stat[];
+  /** stack：直排三列（理念卡右欄）；row：橫排三欄（首頁） */
+  layout?: 'stack' | 'row';
+}
+const { stats, layout = 'stack' } = Astro.props;
+const isRow = layout === 'row';
+---
+
+<dl class={isRow ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3'} data-stats>
+  {
+    stats.map((s) => (
+      <div
+        class:list={[
+          'stat-tile group flex rounded-xl px-5 py-4 ring-1 ring-inset transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lg [background:color-mix(in_oklab,var(--color-brand-500)_9%,transparent)] [--tw-ring-color:color-mix(in_oklab,var(--color-brand-500)_28%,transparent)]',
+          isRow ? 'flex-col gap-3 sm:py-5' : 'items-center gap-4',
+        ]}
+      >
+        <span
+          aria-hidden="true"
+          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-6deg] dark:text-stone-950"
+        >
+          <Icon name={s.icon} class="h-6 w-6" />
+        </span>
+        <div
+          class:list={[
+            'flex min-w-0 flex-1 gap-3',
+            isRow ? 'flex-col-reverse gap-1' : 'items-center justify-between',
+          ]}
+        >
+          <dd class="order-2 whitespace-nowrap font-display text-4xl font-extrabold leading-none tracking-tight tabular-nums text-brand-700 sm:text-5xl">
+            <span data-count={s.num}>{s.value}</span>
+            {s.unit && <span class="ml-1 text-base font-bold text-brand-700/70">{s.unit}</span>}
+          </dd>
+          <dt class="order-1 shrink-0 text-sm font-medium text-muted">{s.label}</dt>
+        </div>
+      </div>
+    ))
+  }
+</dl>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const boxes = [...document.querySelectorAll<HTMLElement>('[data-stats]')];
+
+  if (!reduce && 'IntersectionObserver' in window) {
+    const countUp = (el: HTMLElement, delay: number) => {
+      const target = Number(el.dataset.count);
+      const dur = 1400;
+      let start = 0;
+      const step = (now: number) => {
+        if (!start) start = now;
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3); // easeOutCubic：前快後慢
+        el.textContent = Math.round(target * eased).toLocaleString('en-US');
+        if (p < 1) requestAnimationFrame(step);
+      };
+      setTimeout(() => requestAnimationFrame(step), delay);
+    };
+
+    for (const box of boxes) {
+      const tiles = [...box.querySelectorAll<HTMLElement>('.stat-tile')];
+      const nums = [...box.querySelectorAll<HTMLElement>('[data-count]')];
+      tiles.forEach((t) => (t.style.opacity = '0'));
+      nums.forEach((n) => (n.textContent = '0'));
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          io.disconnect();
+          tiles.forEach((t, i) => {
+            t.animate(
+              [
+                { opacity: 0, transform: 'translateY(12px)' },
+                { opacity: 1, transform: 'translateY(0)' },
+              ],
+              { duration: 500, delay: i * 120, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' }
+            ).finished.then(() => {
+              // 動畫結束後交還給 CSS，hover 浮起才有效
+              t.style.opacity = '';
+              t.getAnimations().forEach((a) => a.cancel());
+            });
+          });
+          nums.forEach((n, i) => countUp(n, i * 120 + 150));
+        },
+        { threshold: 0.4 }
+      );
+      io.observe(box);
+    }
+  }
+</script>

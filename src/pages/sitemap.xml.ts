@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { TRANSLATED, zhPath, localize } from '../lib/i18n';
 
 /**
  * 手寫 sitemap 端點，不裝 @astrojs/sitemap —— 這站只有幾頁，
@@ -26,15 +27,27 @@ export const GET: APIRoute = ({ site }) => {
     .filter((r) => !EXCLUDE.has(r))
     .sort();
 
+  // 中英對應頁互相標註 hreflang（2026-12-02 加英文版）
   const urls = routes
     .map((r) => {
-      const loc = new URL(r ? `${r}/` : '', site).href;
-      return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`;
+      const path = r ? `/${r}/` : '/';
+      const loc = new URL(path, site).href;
+      const zh = zhPath(path);
+      const alts = TRANSLATED.has(zh)
+        ? [
+            ['zh-Hant-TW', zh],
+            ['en', localize(zh, 'en')],
+            ['x-default', zh],
+          ]
+            .map(([hl, p]) => `\n    <xhtml:link rel="alternate" hreflang="${hl}" href="${new URL(p, site).href}"/>`)
+            .join('')
+        : '';
+      return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>${alts}\n  </url>`;
     })
     .join('\n');
 
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`,
     { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }
   );
 };

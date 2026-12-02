@@ -16,6 +16,8 @@ export interface GameEntry {
   color: string;
   /** 小標籤 */
   tag: string;
+  /** 英文版（/en/）用 */
+  en: { title: string; blurb: string; tag: string };
 }
 
 export const games: GameEntry[] = [
@@ -26,6 +28,11 @@ export const games: GameEntry[] = [
     cover: '🏝️',
     color: '#0f766e',
     tag: '入口',
+    en: {
+      title: 'Learning Island',
+      blurb: 'The student front door: an illustrated island where every unit is a place to tap and play. Runs smoothly even on old computers.',
+      tag: 'Start',
+    },
   },
   {
     title: '資訊大富翁：森林大冒險',
@@ -34,6 +41,11 @@ export const games: GameEntry[] = [
     cover: '🌲',
     color: '#15803d',
     tag: '跨年級',
+    en: {
+      title: 'Info Board Game: Forest Adventure',
+      blurb: 'Roll the dice, move around the board and answer questions on online safety, eye care, passwords, privacy and hardware. Print a certificate when you finish.',
+      tag: 'All grades',
+    },
   },
   {
     title: '資訊大富翁：海洋大探索',
@@ -42,5 +54,10 @@ export const games: GameEntry[] = [
     cover: '🌊',
     color: '#0369a1',
     tag: '跨年級',
+    en: {
+      title: 'Info Board Game: Ocean Quest',
+      blurb: 'The same board game, themed on file management: where files live, folders, the recycle bin, file names and backups.',
+      tag: 'All grades',
+    },
   },
 ];
