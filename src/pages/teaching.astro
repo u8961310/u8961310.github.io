@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import { fetchUnits, groupByGrade, unitUrl, portfolioUrl } from '../lib/units';
+import { games } from '../data/games';
 
 // build 時解析 edtech-portfolio 首頁；失敗自動回落快照（見 lib/units.ts）
 const { units, source } = await fetchUnits();
@@ -36,6 +37,50 @@ const skills = [...new Set(units.map((u) => u.skill).filter(Boolean))];
           {skills.map((s) => (
             <li class="rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
               {s}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {/* ── 遊戲化新作（跨單元，手動策展：src/data/games.ts）── */}
+  {
+    games.length > 0 && (
+      <section class="mb-12">
+        <h2 class="mb-4 flex items-baseline gap-3 font-display text-xs font-medium uppercase tracking-[0.18em] text-muted">
+          遊戲化新作
+          <span class="text-[0.7rem] font-normal normal-case tracking-normal">
+            把單元串成一整個遊戲世界
+          </span>
+        </h2>
+
+        <ul class="grid gap-3 sm:grid-cols-3">
+          {games.map((g) => (
+            <li>
+              <a
+                href={`${portfolioUrl}${g.path}`}
+                rel="noopener"
+                class="group flex h-full flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm transition-[border-color,box-shadow] duration-200 hover:shadow-md"
+              >
+                <span class="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-xl"
+                    style={`background:color-mix(in oklab, ${g.color} 14%, transparent)`}
+                  >
+                    {g.cover}
+                  </span>
+                  <span
+                    class="rounded px-1.5 py-0.5 text-[0.65rem] font-medium"
+                    style={`background:color-mix(in oklab, ${g.color} 16%, transparent); color:${g.color}`}
+                  >
+                    {g.tag}
+                  </span>
+                </span>
+                <span class="font-bold">{g.title}</span>
+                <span class="block text-xs leading-relaxed text-muted">{g.blurb}</span>
+              </a>
             </li>
           ))}
         </ul>

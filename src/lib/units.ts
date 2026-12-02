@@ -11,7 +11,8 @@ import snapshot from '../data/units-snapshot.json';
  * 長期更穩的做法是請 edtech-portfolio 自己輸出 units.json manifest，
  * 那是跨 repo 改動，要另外提案。
  */
-const SRC = 'https://raw.githubusercontent.com/u8961310/edtech-portfolio/main/index.html';
+// 2026-12-02：edtech-portfolio 首頁改成「學習樂園島」插畫頁，單元卡片清單搬到 list.html
+const SRC = 'https://raw.githubusercontent.com/u8961310/edtech-portfolio/main/list.html';
 const SITE = 'https://u8961310.github.io/edtech-portfolio';
 
 export interface Unit {
@@ -25,23 +26,24 @@ export interface Unit {
   color: string;
 }
 
-const SECTION_RE = /<section class="grade-section (\w+)">([\s\S]*?)<\/section>/g;
+// 2026-12-02 放寬：list.html 有些區塊是 class="grade-section" style="..."（滑鼠島等主題島），沒有第二個 class
+const SECTION_RE = /<section class="grade-section(?: (\w+))?"[^>]*>([\s\S]*?)<\/section>/g;
 const CARD_RE =
   /<a href="\.\/units\/([^/"]+)\/index\.html" class="card"[^>]*?style="--c:\s*([^;"]+);?"[^>]*>([\s\S]*?)<\/a>/g;
 const TAG_RE = /<span class="skill-tag">([^<]*)<\/span>/;
 const COVER_RE = /<div class="card-cover">([^<]*)<\/div>/;
 const TITLE_RE = /<h3 class="card-title">([^<]*)<\/h3>/;
 const DESC_RE = /<p class="card-desc">([^<]*)<\/p>/;
-const H2_RE = /<h2>([^<]*)<\/h2>/;
+const H2_RE = /<h2[^>]*>([^<]*)<\/h2>/;
 
 function parseUnits(html: string): Unit[] {
   const units: Unit[] = [];
 
   for (const [, gradeClass, body] of html.matchAll(SECTION_RE)) {
     const h2 = H2_RE.exec(body);
-    // h2 形如「🎒 一年級的遊戲」，只留中文再去掉「的遊戲」
+    // h2 形如「🎒 一年級的遊戲」「🖱️ 滑鼠島：海島尋寶地圖」，只留中文與全形冒號再去掉「的遊戲」
     const grade = h2
-      ? h2[1].replace(/[^\u4e00-\u9fff]/g, '').replace('的遊戲', '') || '未分類'
+      ? h2[1].replace(/[^\u4e00-\u9fff\uff1a]/g, '').replace('的遊戲', '').replace(/^：+/, '') || '未分類'
       : '未分類';
 
     for (const [, slug, color, inner] of body.matchAll(CARD_RE)) {
@@ -49,7 +51,7 @@ function parseUnits(html: string): Unit[] {
       units.push({
         slug,
         grade,
-        gradeClass,
+        gradeClass: gradeClass ?? '',
         title: pick(TITLE_RE),
         desc: pick(DESC_RE),
         skill: pick(TAG_RE),
