@@ -4,112 +4,146 @@ import Icon from '../components/Icon.astro';
 import { fetchUnits, groupByGrade, unitUrl, portfolioUrl } from '../lib/units';
 import { games } from '../data/games';
 
-// build 時解析 edtech-portfolio 首頁；失敗自動回落快照（見 lib/units.ts）
+// build 時解析 edtech-portfolio 的 list.html；失敗自動回落快照（見 lib/units.ts）
 const { units, source } = await fetchUnits();
 const groups = groupByGrade(units);
 
-// 技能標籤去重，當作能力面向的摘要
-const skills = [...new Set(units.map((u) => u.skill).filter(Boolean))];
+// 涵蓋能力：依區塊分列，標籤去掉「① 」編號與「1–4 年級・」前綴；「從這裡開始」這類導覽標籤不算能力
+const NOT_SKILL = new Set(['從這裡開始']);
+const cleanSkill = (s: string) =>
+  s.replace(/^[①-⑳]\s*/, '').replace(/^\d[–-]\d\s*年級\s*[・·]\s*/, '').trim();
+const skillRows = groups
+  .map(({ grade, units: list }) => ({
+    grade,
+    skills: [...new Set(list.map((u) => cleanSkill(u.skill)).filter((s) => s && !NOT_SKILL.has(s)))],
+  }))
+  .filter((r) => r.skills.length > 0);
+
+// 造訪統計（手動更新：數字取自 2026-12-02 截圖那份報表）
+const visitStats = [
+  { num: 82, value: '82', unit: '所', label: '學校', icon: 'building-library' as const },
+  { num: 1844, value: '1,844', unit: '台', label: '不重複裝置', icon: 'computer-desktop' as const },
+  { num: 8860, value: '8,860', unit: '次', label: '瀏覽', icon: 'eye' as const },
+];
+const visitPeriod = '2026-11-18 ～ 12-02';
+const contactEmail = 'u8961310@gmail.com';
+
+// 區塊標題共用樣式
+const h2 = 'text-xl font-bold sm:text-2xl';
+const h2sub = 'mt-1 text-sm text-muted';
+const eyebrow = 'mb-2 font-display text-xs font-medium uppercase tracking-[0.18em] text-brand-700';
+const card =
+  'rounded-xl border border-line bg-surface shadow-sm transition-[border-color,box-shadow] duration-200 hover:shadow-md';
 ---
 
 <Layout title="教學 — 陳冠廷（蛋糕）" description="K12 資訊課的互動教材與遊戲，以及背後的教學思考" ogImage="teaching.png">
-  <header class="mb-12">
+  <header class="mb-10">
     <p class="mb-4 font-display text-xs font-medium uppercase tracking-[0.18em] text-brand-700">
       Teaching
     </p>
-    <h1 class="mb-4 text-3xl font-bold tracking-tight sm:text-4xl">教學</h1>
+    <h1 class="mb-4 text-3xl font-bold sm:text-4xl">教學</h1>
     <p class="max-w-prose text-muted">
       給 K12 孩子的資訊課互動教材。純靜態、零安裝，教室電腦打開瀏覽器就能用。
-    </p>
-    <p class="mt-2 text-sm text-muted">
-      目前 {units.length} 個單元上線，清單於建置時直接讀 edtech-portfolio。
     </p>
   </header>
 
   {/* ── 教學理念（本人文字，2026-12-02）── */}
-  <section class="mb-12 max-w-prose">
-    <h2 class="mb-4 font-display text-xs font-medium uppercase tracking-[0.18em] text-muted">
-      教學理念
-    </h2>
-    <div class="space-y-3 leading-relaxed">
-      <p>
-        我希望小學生上電腦課的時候，是覺得有趣的。電腦課不只是學操作，更是學會用電腦來解決問題。
-      </p>
-      <p>
-        所以設計教材時，我以教學理論為基礎，讓孩子從遊戲中學習。常有學生下課時主動說「還想再玩」，這是我最開心的時刻。
-      </p>
-      <p>希望每個孩子離開教室時，都能把電腦上的知識帶走。</p>
-      <p class="text-sm text-muted">這些教材目前免費提供使用，已有多所學校在課堂上使用。</p>
-    </div>
-    <figure class="mt-6">
-      <img
-        src="/img/visits-2026-12-02.png"
-        alt="造訪來源報表：2026-11-18 至 12-02 共 82 所學校、1,844 台不重複裝置、8,860 次瀏覽，77% 來自學校網路"
-        width="1008"
-        height="737"
-        loading="lazy"
-        class="w-full rounded-lg border border-line"
-      />
-      <figcaption class="mt-2 text-xs text-muted">
-        造訪來源統計（2026-11-18 ～ 12-02），只列總數與來源類型，不公開學校名單。
-      </figcaption>
-    </figure>
-  </section>
+  <section class="mb-16" aria-labelledby="philosophy">
+    <div class="grid gap-8 rounded-xl border border-line bg-surface p-6 shadow-sm md:grid-cols-[1.35fr_1fr] md:gap-10 md:p-8">
+      <div class="flex flex-col">
+        <p class={eyebrow}>01 · Philosophy</p>
+        <h2 id="philosophy" class={`${h2} mb-4`}>教學理念</h2>
+        {/* <wbr> 只標可斷行的片語邊界（.phrase-wrap 讓其他地方不拆字），文字本身是使用者原文 */}
+        <div class="prose-zh phrase-wrap space-y-4 text-[1.05rem]">
+          <p>
+            我希望<wbr />小學生<wbr />上電腦課的時候，是覺得<wbr />有趣的。電腦課<wbr />不只是<wbr />學操作，更是<wbr />學會<wbr />用電腦<wbr />來解決問題。
+          </p>
+          <p>
+            所以<wbr />設計教材時，我以<wbr />教學理論<wbr />為基礎，讓孩子<wbr />從遊戲中<wbr />學習。常有學生<wbr />下課時<wbr />主動說<wbr />「還想再玩」，這是我<wbr />最開心的<wbr />時刻。
+          </p>
+          <p>希望<wbr />每個孩子<wbr />離開教室時，都能把<wbr />電腦上的知識<wbr />帶走。</p>
+        </div>
 
-  {/* ── 能力面向 ── */}
-  {
-    skills.length > 0 && (
-      <section class="mb-12">
-        <h2 class="mb-4 font-display text-xs font-medium uppercase tracking-[0.18em] text-muted">
-          涵蓋能力
-        </h2>
-        <ul class="flex flex-wrap gap-2">
-          {skills.map((s) => (
-            <li class="rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
-              {s}
-            </li>
+        {/* 聯絡（2026-12-02 使用者指定公開此信箱） */}
+        <div class="mt-8 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between md:mt-auto">
+          <div>
+            <p class="text-sm font-bold">想在課堂上使用，或有合作想法？</p>
+            <p class="mt-0.5 text-sm text-muted">歡迎來信，我會盡快回覆。</p>
+          </div>
+          <a
+            href={`mailto:${contactEmail}`}
+            class="group inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-[background-color,box-shadow] duration-200 hover:bg-brand-700 hover:shadow-md dark:text-stone-950"
+          >
+            <Icon name="envelope" class="h-4 w-4 transition-transform duration-200 group-hover:-rotate-6" />
+            {contactEmail}
+          </a>
+        </div>
+      </div>
+      <div class="flex flex-col justify-center gap-5 border-t border-line pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-10">
+        <p class="text-sm leading-relaxed text-muted">
+          這些教材目前免費提供使用，已有多所學校在課堂上使用。
+        </p>
+        <dl class="grid gap-3" data-stats>
+          {visitStats.map((s) => (
+            <div class="stat-tile group flex items-center gap-4 rounded-xl px-5 py-4 ring-1 ring-inset transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lg [background:color-mix(in_oklab,var(--color-brand-500)_9%,transparent)] [--tw-ring-color:color-mix(in_oklab,var(--color-brand-500)_28%,transparent)]">
+              <span
+                aria-hidden="true"
+                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-6deg] dark:text-stone-950"
+              >
+                <Icon name={s.icon} class="h-6 w-6" />
+              </span>
+              <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
+                <dd class="order-2 whitespace-nowrap font-display text-4xl font-extrabold leading-none tracking-tight tabular-nums text-brand-700 sm:text-5xl">
+                  <span data-count={s.num}>{s.value}</span><span class="ml-1 text-base font-bold text-brand-700/70">{s.unit}</span>
+                </dd>
+                <dt class="order-1 shrink-0 text-sm font-medium text-muted">{s.label}</dt>
+              </div>
+            </div>
           ))}
-        </ul>
-      </section>
-    )
-  }
+        </dl>
+        <a href="#usage" class="group inline-flex w-fit items-center gap-1 text-xs text-muted hover:text-brand-700">
+          <span class="underline decoration-line underline-offset-4 group-hover:decoration-brand-600">{visitPeriod} 造訪統計，看報表</span>
+          <span aria-hidden="true" class="inline-block transition-transform duration-300 group-hover:translate-y-0.5">↓</span>
+        </a>
+      </div>
+    </div>
+  </section>
 
   {/* ── 遊戲化新作（跨單元，手動策展：src/data/games.ts）── */}
   {
     games.length > 0 && (
-      <section class="mb-12">
-        <h2 class="mb-4 flex items-baseline gap-3 font-display text-xs font-medium uppercase tracking-[0.18em] text-muted">
-          遊戲化新作
-          <span class="text-[0.7rem] font-normal normal-case tracking-normal">
-            把單元串成一整個遊戲世界
-          </span>
-        </h2>
+      <section class="mb-16" aria-labelledby="games">
+        <div class="mb-5">
+          <p class={eyebrow}>02 · Games</p>
+          <h2 id="games" class={h2}>遊戲化新作</h2>
+          <p class={h2sub}>把單元串成一整個遊戲世界</p>
+        </div>
 
         <ul class="grid gap-3 sm:grid-cols-3">
           {games.map((g) => (
             <li>
-              <a
-                href={`${portfolioUrl}${g.path}`}
-                rel="noopener"
-                class="group flex h-full flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm transition-[border-color,box-shadow] duration-200 hover:shadow-md"
-              >
-                <span class="flex items-center gap-3">
+              <a href={`${portfolioUrl}${g.path}`} rel="noopener" class={`group flex h-full flex-col gap-3 p-5 ${card}`}>
+                <span class="flex items-center justify-between gap-3">
                   <span
                     aria-hidden="true"
-                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-xl"
+                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-2xl"
                     style={`background:color-mix(in oklab, ${g.color} 14%, transparent)`}
                   >
                     {g.cover}
                   </span>
                   <span
-                    class="rounded px-1.5 py-0.5 text-[0.65rem] font-medium"
+                    class="rounded px-1.5 py-0.5 text-[0.7rem] font-medium"
                     style={`background:color-mix(in oklab, ${g.color} 16%, transparent); color:${g.color}`}
                   >
                     {g.tag}
                   </span>
                 </span>
-                <span class="font-bold">{g.title}</span>
-                <span class="block text-xs leading-relaxed text-muted">{g.blurb}</span>
+                <span class="text-base font-bold">{g.title}</span>
+                <span class="block text-sm leading-relaxed text-muted">{g.blurb}</span>
+                <span class="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-medium text-brand-700">
+                  開始玩
+                  <Icon name="arrow-right" class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </span>
               </a>
             </li>
           ))}
@@ -118,70 +152,162 @@ const skills = [...new Set(units.map((u) => u.skill).filter(Boolean))];
     )
   }
 
-  {/* ── 依年級分組的單元 ── */}
-  {
-    groups.map(({ grade, units: list }) => (
-      <section class="mb-12">
-        <h2 class="mb-4 flex items-baseline gap-3 font-display text-xs font-medium uppercase tracking-[0.18em] text-muted">
-          {grade}
-          <span class="text-[0.7rem] font-normal normal-case tracking-normal">
-            {list.length} 個單元
-          </span>
-        </h2>
+  {/* ── 互動單元：依年級／主題分組 ── */}
+  <section class="mb-16" aria-labelledby="units">
+    <div class="mb-6">
+      <p class={eyebrow}>03 · Units</p>
+      <h2 id="units" class={h2}>互動單元</h2>
+      <p class={h2sub}>目前 {units.length} 個單元上線，依年級與主題分組，點卡片直接玩。</p>
+    </div>
 
-        <ul class="grid gap-3 sm:grid-cols-2">
-          {list.map((u) => (
-            <li>
-              <a
-                href={unitUrl(u.slug)}
-                rel="noopener"
-                class="group flex h-full gap-4 rounded-xl border border-line bg-surface p-4 shadow-sm transition-[border-color,box-shadow] duration-200 hover:shadow-md"
-                style={`--unit:${u.color}`}
-              >
-                <span
-                  aria-hidden="true"
-                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-xl"
-                  style={`background:color-mix(in oklab, ${u.color} 14%, transparent)`}
-                >
-                  {u.cover}
-                </span>
+    {
+      groups.map(({ grade, units: list }) => (
+        <div class="mb-10 last:mb-0">
+          <h3 class="mb-3 flex items-baseline gap-2 border-b border-line pb-2 text-base font-bold">
+            {grade}
+            <span class="text-xs font-normal text-muted">{list.length} 個單元</span>
+          </h3>
 
-                <span class="min-w-0 flex-1">
-                  <span class="mb-1 flex flex-wrap items-baseline gap-x-2">
-                    <span class="font-bold">{u.title}</span>
-                    {u.skill && (
-                      <span
-                        class="rounded px-1.5 py-0.5 text-[0.65rem] font-medium"
-                        style={`background:color-mix(in oklab, ${u.color} 16%, transparent); color:${u.color}`}
-                      >
-                        {u.skill}
-                      </span>
-                    )}
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {list.map((u) => (
+              <li>
+                <a href={unitUrl(u.slug)} rel="noopener" class={`group flex h-full gap-4 p-4 ${card}`} style={`--unit:${u.color}`}>
+                  <span
+                    aria-hidden="true"
+                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-xl"
+                    style={`background:color-mix(in oklab, ${u.color} 14%, transparent)`}
+                  >
+                    {u.cover}
                   </span>
-                  {u.desc && <span class="block text-xs leading-relaxed text-muted">{u.desc}</span>}
-                </span>
-              </a>
-            </li>
+
+                  <span class="min-w-0 flex-1">
+                    <span class="mb-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <span class="font-bold">{u.title}</span>
+                      {u.skill && (
+                        <span
+                          class="rounded px-1.5 py-0.5 text-[0.7rem] font-medium"
+                          style={`background:color-mix(in oklab, ${u.color} 16%, transparent); color:${u.color}`}
+                        >
+                          {cleanSkill(u.skill) || u.skill}
+                        </span>
+                      )}
+                    </span>
+                    {u.desc && <span class="block text-sm leading-relaxed text-muted">{u.desc}</span>}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </section>
+
+  {/* ── 涵蓋能力 ── */}
+  {
+    skillRows.length > 0 && (
+      <section class="mb-16" aria-labelledby="skills">
+        <div class="mb-5">
+          <p class={eyebrow}>04 · Skills</p>
+          <h2 id="skills" class={h2}>涵蓋能力</h2>
+          <p class={h2sub}>每個區塊練到的能力</p>
+        </div>
+        <dl class="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+          {skillRows.map((r) => (
+            <div class="grid gap-2 px-5 py-3.5 sm:grid-cols-[12rem_1fr] sm:items-baseline sm:gap-4">
+              <dt class="text-sm font-bold">{r.grade}</dt>
+              <dd class="flex flex-wrap gap-1.5">
+                {r.skills.map((s) => (
+                  <span class="rounded-md bg-canvas px-2 py-0.5 text-xs text-muted ring-1 ring-line ring-inset">
+                    {s}
+                  </span>
+                ))}
+              </dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </section>
-    ))
+    )
   }
 
+  {/* ── 使用狀況（報表截圖）── */}
+  <section id="usage" class="mb-16 scroll-mt-24" aria-labelledby="usage-title">
+    <div class="mb-5">
+      <p class={eyebrow}>05 · Usage</p>
+      <h2 id="usage-title" class={h2}>使用狀況</h2>
+      <p class={h2sub}>造訪來源報表截圖（{visitPeriod}），只列總數與來源類型，不公開學校名單。</p>
+    </div>
+    <img
+      src="/img/visits-2026-12-02.png"
+      alt="造訪來源報表：2026-11-18 至 12-02 共 82 所學校、1,844 台不重複裝置、8,860 次瀏覽，77% 來自學校網路"
+      width="1008"
+      height="737"
+      loading="lazy"
+      class="w-full rounded-xl border border-line shadow-sm"
+    />
+  </section>
+
   {/* ── 導流 ── */}
-  <div class="rounded-xl border border-line bg-surface p-6 shadow-sm">
-    <p class="mb-4 text-sm text-muted">
-      完整作品集另有學生樂園入口與計分徽章，適合直接投影給學生用。
-    </p>
+  <div class="flex flex-col gap-4 rounded-xl border border-line bg-surface p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-sm text-muted">完整作品集另有學生樂園入口與計分徽章，適合直接投影給學生用。</p>
     <a
       href={portfolioUrl}
       rel="noopener"
-      class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-brand-700 dark:text-stone-950"
+      class="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-brand-700 dark:text-stone-950"
     >
       前往 edtech-portfolio
       <Icon name="arrow-right" class="h-4 w-4" />
     </a>
   </div>
+
+  {/* 數字區動態：捲進畫面時方塊依序浮上、數字從 0 跳到實際值；系統設「減少動態」就不動，沒有 JS 時直接顯示最終數字 */}
+  <script>
+    const box = document.querySelector<HTMLElement>('[data-stats]');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (box && !reduce && 'IntersectionObserver' in window) {
+      const tiles = [...box.querySelectorAll<HTMLElement>('.stat-tile')];
+      const nums = [...box.querySelectorAll<HTMLElement>('[data-count]')];
+      tiles.forEach((t) => (t.style.opacity = '0'));
+      nums.forEach((n) => (n.textContent = '0'));
+
+      const countUp = (el: HTMLElement, delay: number) => {
+        const target = Number(el.dataset.count);
+        const dur = 1400;
+        let start = 0;
+        const step = (now: number) => {
+          if (!start) start = now;
+          const p = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - p, 3); // easeOutCubic：前快後慢
+          el.textContent = Math.round(target * eased).toLocaleString('en-US');
+          if (p < 1) requestAnimationFrame(step);
+        };
+        setTimeout(() => requestAnimationFrame(step), delay);
+      };
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          io.disconnect();
+          tiles.forEach((t, i) => {
+            t.animate(
+              [
+                { opacity: 0, transform: 'translateY(12px)' },
+                { opacity: 1, transform: 'translateY(0)' },
+              ],
+              { duration: 500, delay: i * 120, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' }
+            ).finished.then(() => {
+              // 動畫結束後交還給 CSS，hover 浮起才有效
+              t.style.opacity = '';
+              t.getAnimations().forEach((a) => a.cancel());
+            });
+          });
+          nums.forEach((n, i) => countUp(n, i * 120 + 150));
+        },
+        { threshold: 0.4 }
+      );
+      io.observe(box);
+    }
+  </script>
 
   {
     source === 'snapshot' && (

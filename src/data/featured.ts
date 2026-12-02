@@ -2,7 +2,7 @@
  * 精選專案：手動策展。
  *
  * 為什麼不直接吃 GitHub 的 description —— 27 個 repo 裡有 18 個沒寫描述，
- * 有寫的也未必是現況（例如 edtech-portfolio 上面還寫「6 個遊戲」，實際已 21 個）。
+ * 有寫的也未必是現況（例如 edtech-portfolio 上面還寫「6 個遊戲」，實際已 37 個）。
  * 這裡的 blurb 會蓋掉 GitHub description。
  *
  * 要新增精選：在陣列加一筆，repo 填 GitHub 上的 repo 名稱即可；
@@ -24,7 +24,8 @@ export const FEATURED: FeaturedEntry[] = [
     repo: 'edtech-portfolio',
     title: 'K12 資訊教學作品集',
     blurb:
-      '21 個互動教材遊戲，涵蓋滑鼠、鍵盤、打字、像素藝術與運算思維。純靜態零依賴，教室電腦打開就能上課。',
+      // {units} 會在 dev.astro 換成 edtech-portfolio 實際單元數（2026-12-02 起，不再寫死）
+      '{units} 個互動教材遊戲，涵蓋滑鼠、鍵盤、打字、資訊安全、檔案管理、像素藝術與運算思維，另有學習樂園島與資訊大富翁。純靜態零依賴，教室電腦打開就能上課。',
     liveUrl: 'https://u8961310.github.io/edtech-portfolio/',
     liveLabel: '線上試玩',
   },

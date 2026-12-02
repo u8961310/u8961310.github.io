@@ -2,10 +2,15 @@
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import { fetchRepos, groupRepos, LANG_COLOR } from '../lib/github';
+import { fetchUnits } from '../lib/units';
 
 // build 時執行；失敗會自動回落到 committed 快照（見 lib/github.ts）
 const { repos, source } = await fetchRepos();
 const { featured, recent, early, counts } = groupRepos(repos);
+
+// 精選文案裡的 {units} 換成實際單元數
+const { units } = await fetchUnits();
+const fillBlurb = (s: string) => s.replace('{units}', String(units.length));
 
 const fmt = (iso: string) => iso.slice(0, 7).replace('-', '/');
 ---
@@ -15,7 +20,7 @@ const fmt = (iso: string) => iso.slice(0, 7).replace('-', '/');
     <p class="mb-4 font-display text-xs font-medium uppercase tracking-[0.18em] text-brand-700">
       Engineering
     </p>
-    <h1 class="mb-4 text-3xl font-bold tracking-tight sm:text-4xl">技術</h1>
+    <h1 class="mb-4 text-3xl font-bold sm:text-4xl">技術</h1>
     <p class="max-w-prose text-muted">
       解決實際問題的工具與自動化：公文下載、PDF 處理、影片備份、校園系統整合。
     </p>
@@ -41,7 +46,7 @@ const fmt = (iso: string) => iso.slice(0, 7).replace('-', '/');
               <code class="font-mono text-xs text-muted">{f.data.name}</code>
             </div>
 
-            <p class="mb-4 max-w-prose text-sm text-muted">{f.blurb}</p>
+            <p class="mb-4 max-w-prose text-sm text-muted">{fillBlurb(f.blurb)}</p>
 
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
               {f.data.language && (

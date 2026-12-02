@@ -91,12 +91,12 @@ const isActive = (href: string) => path === href || path === `${href}/`;
 
     <header class="border-b border-line bg-surface/85 backdrop-blur">
       <nav
-        class="mx-auto flex max-w-4xl items-center justify-between px-6 py-5"
+        class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"
         aria-label="主導覽"
       >
         <a
           href="/"
-          class="font-display text-base font-bold tracking-tight transition-colors hover:text-brand-700"
+          class="font-display text-base font-bold transition-colors hover:text-brand-700"
         >
           陳冠廷<span class="text-muted">（蛋糕）</span>
         </a>
@@ -145,13 +145,13 @@ const isActive = (href: string) => path === href || path === `${href}/`;
       </nav>
     </header>
 
-    <main id="main" class="mx-auto w-full max-w-4xl flex-1 px-6 py-16 sm:py-20">
+    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-6 py-16 sm:py-20">
       <slot />
     </main>
 
     <footer class="mt-8 border-t border-line bg-surface">
       <div
-        class="mx-auto flex max-w-4xl flex-col gap-2 px-6 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between"
+        class="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between"
       >
         <p>© {new Date().getFullYear()} 陳冠廷（蛋糕）</p>
         <a

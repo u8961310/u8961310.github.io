@@ -92,7 +92,40 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  letter-spacing: -0.015em;
+  /* 中文標題不吃負字距（Space Grotesk 的 -0.015em 是給拉丁字的，套到中文會擠）；微正字距讓方塊字透氣 */
+  letter-spacing: 0.02em;
+}
+
+/* ── 中文排版（2026-12-02）──
+   - 標點擠壓：相鄰全形標點（」，）去掉多餘空白
+   - 中英之間自動補細空隙（瀏覽器支援才生效）
+   - 斷行：不讓標點落在行首、避免最後一行只剩一兩個字 */
+body {
+  text-spacing-trim: trim-start;
+  text-autospace: normal;
+  line-break: strict;
+}
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+/* 長段中文內文：行距放寬、字距微開、兩端對齊（最後一行靠左） */
+.prose-zh {
+  line-height: 1.95;
+  letter-spacing: 0.03em;
+}
+/* 手機一行字少，兩端對齊會把字距撐開，只在寬螢幕對齊 */
+@media (min-width: 768px) {
+  .prose-zh {
+    text-align: justify;
+    text-justify: inter-character;
+  }
+}
+/* 片語不拆行：搭配 <wbr> 標出可斷點，只在標點、空白和 <wbr> 處換行 */
+.phrase-wrap {
+  word-break: keep-all;
 }
 
 /* 鍵盤操作必須看得見焦點（滑鼠點擊時不顯示，避免視覺噪音） */
