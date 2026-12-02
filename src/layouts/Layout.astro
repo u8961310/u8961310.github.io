@@ -7,25 +7,72 @@ interface Props {
   description?: string;
   /** OG 圖檔名（放在 public/og/），省略則用首頁那張 */
   ogImage?: string;
+  /** 該頁額外的 schema.org 節點（會併進全站的 @graph） */
+  jsonLd?: Record<string, unknown>[];
 }
 
 const {
   title,
   description = '陳冠廷（蛋糕）的個人網站 —— 校園網路維運與 K12 資訊教育',
   ogImage = 'home.png',
+  jsonLd = [],
 } = Astro.props;
 
 // Astro.site 來自 astro.config.mjs 的 site 設定
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogUrl = new URL(`/og/${ogImage}`, Astro.site);
+const siteUrl = new URL('/', Astro.site).href;
 
+// ── 結構化資料（schema.org JSON-LD）：讓搜尋引擎知道「這是誰的網站、這頁是什麼」 ──
+// 人物與網站兩個節點全站共用，用 @id 互相指向；各頁的節點從 props.jsonLd 併進來
+const personId = `${siteUrl}#person`;
+const websiteId = `${siteUrl}#website`;
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': personId,
+      name: '陳冠廷',
+      alternateName: '蛋糕',
+      url: siteUrl,
+      jobTitle: '軟體工程師',
+      description: '前國小資訊教師、軟體工程師；製作免費的 K12 資訊課互動教材，也做校園網路維運。',
+      knowsAbout: ['K12 資訊教育', '遊戲化教學', '運算思維', '校園網路維運', '流程自動化'],
+      sameAs: ['https://github.com/u8961310', 'https://u8961310.github.io/edtech-portfolio/portfolio.html'],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': websiteId,
+      url: siteUrl,
+      name: '陳冠廷（蛋糕）',
+      inLanguage: 'zh-Hant-TW',
+      author: { '@id': personId },
+      publisher: { '@id': personId },
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${canonical.href}#webpage`,
+      url: canonical.href,
+      name: title,
+      description,
+      inLanguage: 'zh-Hant-TW',
+      isPartOf: { '@id': websiteId },
+      author: { '@id': personId },
+      primaryImageOfPage: ogUrl.href,
+    },
+    ...jsonLd,
+  ],
+};
+
+// 內部連結一律帶結尾斜線，跟 canonical／sitemap 一致，少一次轉址
 const nav = [
-  { href: '/teaching', label: '教學' },
-  { href: '/dev', label: '技術' },
+  { href: '/teaching/', label: '教學' },
+  { href: '/dev/', label: '技術' },
 ];
 
 const path = Astro.url.pathname;
-const isActive = (href: string) => path === href || path === `${href}/`;
+const isActive = (href: string) => (path.endsWith('/') ? path : `${path}/`) === href;
 ---
 
 <!doctype html>
@@ -44,6 +91,8 @@ const isActive = (href: string) => path === href || path === `${href}/`;
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0f0e" />
 
     <meta name="description" content={description} />
+    <meta name="author" content="陳冠廷（蛋糕）" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
 
     <meta property="og:site_name" content="陳冠廷（蛋糕）" />
     <meta property="og:locale" content="zh_TW" />
@@ -62,6 +111,8 @@ const isActive = (href: string) => path === href || path === `${href}/`;
     <meta name="twitter:image" content={ogUrl} />
 
     <title>{title}</title>
+
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
     {/* 必須在 body 繪製前就設好主題，否則會閃一下錯誤顏色（FOUC）。
         預設亮色：第一次造訪不跟隨系統偏好，確保「清新」的第一印象。 */}

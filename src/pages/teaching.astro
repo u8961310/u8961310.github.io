@@ -34,9 +34,36 @@ const h2sub = 'mt-1 text-sm text-muted';
 const eyebrow = 'mb-2 font-display text-xs font-medium uppercase tracking-[0.18em] text-brand-700';
 const card =
   'rounded-xl border border-line bg-surface shadow-sm transition-[border-color,box-shadow] duration-200 hover:shadow-md';
+
+// ── SEO：教材清單的結構化資料（名稱、說明、網址全取自建置時抓到的清單，不另寫文案）──
+const pageDescription = `免費的 K12 國小資訊課互動教材：${units.length} 個遊戲化單元，練滑鼠、鍵盤打字、運算思維、資訊安全與數位創作。純靜態、零安裝，教室電腦打開瀏覽器就能用。`;
+const personRef = { '@id': 'https://u8961310.github.io/#person' };
+const resource = (name: string, url: string, description: string, level?: string) => ({
+  '@type': 'LearningResource',
+  name,
+  url,
+  description,
+  learningResourceType: '互動遊戲',
+  inLanguage: 'zh-Hant-TW',
+  isAccessibleForFree: true,
+  audience: { '@type': 'EducationalAudience', educationalRole: 'student' },
+  ...(level ? { educationalLevel: level } : {}),
+  author: personRef,
+});
+const teachingJsonLd = [
+  {
+    '@type': 'ItemList',
+    name: 'K12 資訊課互動教材',
+    numberOfItems: games.length + units.length,
+    itemListElement: [
+      ...games.map((g) => resource(g.title, `${portfolioUrl}${g.path}`, g.blurb, '國小')),
+      ...units.map((u) => resource(u.title, unitUrl(u.slug), u.desc, u.grade)),
+    ].map((item, i) => ({ '@type': 'ListItem', position: i + 1, item })),
+  },
+];
 ---
 
-<Layout title="教學 — 陳冠廷（蛋糕）" description="K12 資訊課的互動教材與遊戲，以及背後的教學思考" ogImage="teaching.png">
+<Layout title="教學 — 陳冠廷（蛋糕）｜K12 資訊課互動教材" description={pageDescription} ogImage="teaching.png" jsonLd={teachingJsonLd}>
   <header class="mb-10">
     <p class="mb-4 font-display text-xs font-medium uppercase tracking-[0.18em] text-brand-700">
       Teaching
