@@ -11,7 +11,7 @@ interface Props {
 
 const {
   title,
-  description = '蛋糕（Cake）的個人網站 —— 校園網路維運與 K12 資訊教育',
+  description = '陳冠廷（蛋糕）的個人網站 —— 校園網路維運與 K12 資訊教育',
   ogImage = 'home.png',
 } = Astro.props;
 
@@ -45,7 +45,7 @@ const isActive = (href: string) => path === href || path === `${href}/`;
 
     <meta name="description" content={description} />
 
-    <meta property="og:site_name" content="蛋糕 Cake" />
+    <meta property="og:site_name" content="陳冠廷（蛋糕）" />
     <meta property="og:locale" content="zh_TW" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
@@ -98,7 +98,7 @@ const isActive = (href: string) => path === href || path === `${href}/`;
           href="/"
           class="font-display text-base font-bold tracking-tight transition-colors hover:text-brand-700"
         >
-          蛋糕 <span class="text-muted">Cake</span>
+          陳冠廷<span class="text-muted">（蛋糕）</span>
         </a>
 
         <ul class="flex items-center gap-7 text-sm">
@@ -153,7 +153,7 @@ const isActive = (href: string) => path === href || path === `${href}/`;
       <div
         class="mx-auto flex max-w-4xl flex-col gap-2 px-6 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between"
       >
-        <p>© {new Date().getFullYear()} 蛋糕 Cake</p>
+        <p>© {new Date().getFullYear()} 陳冠廷（蛋糕）</p>
         <a
           href="https://github.com/u8961310"
           rel="noopener"

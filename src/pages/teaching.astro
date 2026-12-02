@@ -12,7 +12,7 @@ const groups = groupByGrade(units);
 const skills = [...new Set(units.map((u) => u.skill).filter(Boolean))];
 ---
 
-<Layout title="教學 — 蛋糕 Cake" description="K12 資訊課的互動教材與遊戲，以及背後的教學思考" ogImage="teaching.png">
+<Layout title="教學 — 陳冠廷（蛋糕）" description="K12 資訊課的互動教材與遊戲，以及背後的教學思考" ogImage="teaching.png">
   <header class="mb-12">
     <p class="mb-4 font-display text-xs font-medium uppercase tracking-[0.18em] text-brand-700">
       Teaching
@@ -25,6 +25,36 @@ const skills = [...new Set(units.map((u) => u.skill).filter(Boolean))];
       目前 {units.length} 個單元上線，清單於建置時直接讀 edtech-portfolio。
     </p>
   </header>
+
+  {/* ── 教學理念（本人文字，2026-12-02）── */}
+  <section class="mb-12 max-w-prose">
+    <h2 class="mb-4 font-display text-xs font-medium uppercase tracking-[0.18em] text-muted">
+      教學理念
+    </h2>
+    <div class="space-y-3 leading-relaxed">
+      <p>
+        我希望小學生上電腦課的時候，是覺得有趣的。電腦課不只是學操作，更是學會用電腦來解決問題。
+      </p>
+      <p>
+        所以設計教材時，我以教學理論為基礎，讓孩子從遊戲中學習。常有學生下課時主動說「還想再玩」，這是我最開心的時刻。
+      </p>
+      <p>希望每個孩子離開教室時，都能把電腦上的知識帶走。</p>
+      <p class="text-sm text-muted">這些教材目前免費提供使用，已有多所學校在課堂上使用。</p>
+    </div>
+    <figure class="mt-6">
+      <img
+        src="/img/visits-2026-12-02.png"
+        alt="造訪來源報表：2026-11-18 至 12-02 共 82 所學校、1,844 台不重複裝置、8,860 次瀏覽，77% 來自學校網路"
+        width="1008"
+        height="737"
+        loading="lazy"
+        class="w-full rounded-lg border border-line"
+      />
+      <figcaption class="mt-2 text-xs text-muted">
+        造訪來源統計（2026-11-18 ～ 12-02），只列總數與來源類型，不公開學校名單。
+      </figcaption>
+    </figure>
+  </section>
 
   {/* ── 能力面向 ── */}
   {
@@ -152,8 +182,6 @@ const skills = [...new Set(units.map((u) => u.skill).filter(Boolean))];
       <Icon name="arrow-right" class="h-4 w-4" />
     </a>
   </div>
-
-  {/* TODO(P2)：教學理念還沒寫，需要你自己的文字，我不代筆 */}
 
   {
     source === 'snapshot' && (

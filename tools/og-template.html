@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>OG template</title>
+<!--
+  OG 圖模板（1200×630）。參數：?kicker=CAKE&title=標題&sub=副標
+  產圖：在 repo 根目錄 python -m http.server，再用無頭瀏覽器截 1200×630 存到 public/og/<name>.png
+  例：chrome-headless-shell --window-size=1200,630 --screenshot=public/og/home.png "http://127.0.0.1:8000/tools/og-template.html?kicker=CAKE&title=...&sub=..."
+-->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;box-sizing:border-box}
+  html,body{width:1200px;height:630px;overflow:hidden}
+  body{font-family:"Noto Sans TC",sans-serif;color:#0f1f1c;position:relative;
+    background:
+      radial-gradient(ellipse 900px 380px at 50% -40px, rgba(45,170,150,.22), transparent 70%),
+      radial-gradient(circle, rgba(15,60,55,.16) 1.4px, transparent 1.6px) 0 0/30px 30px,
+      linear-gradient(#e8f0ee,#f1f3f2);}
+  .wrap{position:absolute;left:96px;top:88px;right:96px}
+  .kicker{font-size:22px;font-weight:500;letter-spacing:.18em;color:#0f766e;margin-bottom:14px}
+  h1{font-size:92px;font-weight:900;line-height:1.1;letter-spacing:.01em}
+  .sub{margin-top:30px;font-size:36px;font-weight:700;color:#1f3a36}
+  .foot{position:absolute;left:96px;bottom:88px;display:flex;align-items:center;gap:18px;font-size:24px;color:#4b5f5b}
+  .logo{width:44px;height:44px;border-radius:10px;background:#0d9488;position:relative}
+  .logo i{position:absolute;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55)}
+  .logo b{position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;left:24px;top:10px}
+  canvas{position:absolute;right:90px;top:120px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="kicker" id="k"></div>
+    <h1 id="t"></h1>
+    <div class="sub" id="s"></div>
+  </div>
+  <canvas id="dots" width="330" height="270"></canvas>
+  <div class="foot">
+    <div class="logo"><i style="left:11px;top:12px"></i><b></b><i style="left:11px;top:25px"></i><i style="left:25px;top:25px"></i></div>
+    u8961310.github.io
+  </div>
+<script>
+  var q = new URLSearchParams(location.search);
+  document.getElementById('k').textContent = q.get('kicker') || 'CAKE';
+  document.getElementById('t').textContent = q.get('title') || '標題';
+  document.getElementById('s').textContent = q.get('sub') || '';
+  // 右側點陣：離中心越近越亮越大
+  var c = document.getElementById('dots').getContext('2d'), cx = 165, cy = 135;
+  for (var y = 15; y < 270; y += 30) for (var x = 15; x < 330; x += 30) {
+    var d = Math.hypot(x - cx, y - cy) / 170, a = Math.max(0, 1 - d);
+    if (a <= 0) continue;
+    c.fillStyle = 'rgba(20,160,140,' + (0.15 + a * 0.75) + ')';
+    c.beginPath(); c.arc(x, y, 2 + a * 2.2, 0, Math.PI * 2); c.fill();
+  }
+</script>
+</body>
+</html>
