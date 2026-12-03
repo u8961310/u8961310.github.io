@@ -92,3 +92,52 @@ export const FEATURED: FeaturedEntry[] = [
     },
   },
 ];
+
+/**
+ * 專案分類（技術頁「專案分三類」與各卡片的分類標籤，2026-12-03 改版加入）。
+ * 新 repo 沒列在這裡就歸「tools」；要改分類直接改這張表。
+ */
+export type Category = 'automation' | 'tools' | 'edtech';
+
+export const CATEGORIES: Record<Category, { en: string; zh: string; enLabel: string; desc: { zh: string; en: string } }> = {
+  automation: {
+    en: 'Automation',
+    zh: '行政流程自動化',
+    enLabel: 'Workflow automation',
+    desc: { zh: '公文附件下載、研習排進日曆、影片備份、資料整理。', en: 'Document downloads, workshops into calendars, video backups, data wrangling.' },
+  },
+  tools: {
+    en: 'Tools',
+    zh: '校園小工具',
+    enLabel: 'Campus tools',
+    desc: { zh: '離線 PDF、名牌產生器、班級名單、瀏覽器擴充。', en: 'Offline PDF, name tags, class lists, browser extensions.' },
+  },
+  edtech: {
+    en: 'EdTech',
+    zh: '教育科技',
+    enLabel: 'Education technology',
+    desc: { zh: 'K12 資訊課互動教材，教室電腦打開就能上課。', en: 'Interactive K-12 computer science lessons that run in any classroom browser.' },
+  },
+};
+
+export const REPO_CATEGORY: Record<string, Category> = {
+  'edtech-portfolio': 'edtech',
+  'u8961310.github.io': 'edtech',
+  'tw-edu-assessment-theory': 'edtech',
+  'training-bot': 'automation',
+  'gongwen-fetcher': 'automation',
+  'fb-video-archiver': 'automation',
+  'book-craw': 'automation',
+  'CRM-01': 'automation',
+  'Line-bot-01': 'automation',
+  'edu-line-notion-archiver': 'automation',
+  'pdf-toolbox': 'tools',
+  'gas_01_drink': 'tools',
+  'class-list-helper': 'tools',
+  'school-launcher-extension': 'tools',
+  'school-name-tag-generator': 'tools',
+  'ai-to-helc-converter': 'tools',
+  'notion-progress': 'tools',
+};
+
+export const categoryOf = (repo: string): Category => REPO_CATEGORY[repo] ?? 'tools';

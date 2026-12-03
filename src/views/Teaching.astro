@@ -126,6 +126,36 @@ const teachingJsonLd = [
     }
   </header>
 
+  {/* ── 使用中的學校（2026-12-03 使用者要求放明顯處：標題正下方，一進頁面就看得到）── */}
+  <section id="schools" aria-labelledby="schools-title" class="mb-12 scroll-mt-24 rounded-xl border border-line bg-surface shadow-sm">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-4">
+      <h2 id="schools-title" class="text-base font-bold">
+        {t('在課堂上使用的學校', 'Schools using these lessons')}
+      </h2>
+      <p class="text-xs text-muted">
+        {t(
+          `共 ${usage.schools} 所，列出連線超過 ${usage.schoolNamesMinDevices} 台裝置的 ${usage.schoolNames.length} 所（${visitPeriod}）`,
+          `${usage.schoolNames.length} of ${usage.schools} schools with more than ${usage.schoolNamesMinDevices} devices (${visitPeriod})`
+        )}
+      </p>
+    </div>
+    <dl class="divide-y divide-line">
+      {schoolGroups.map((g) => (
+        <div class="grid gap-2 px-5 py-3.5 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4">
+          <dt class="text-sm font-bold">
+            {g.county}
+            <span class="ml-1.5 text-xs font-normal text-muted">{g.names.length} {t('所', '')}</span>
+          </dt>
+          <dd class="flex flex-wrap gap-1.5">
+            {g.names.map((n) => (
+              <span class="rounded-md bg-canvas px-2.5 py-1 text-sm text-ink ring-1 ring-line ring-inset">{n}</span>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
   {/* ── 教學理念（中文是本人原文，2026-12-02；英文版為翻譯，使用者授權直接上線）── */}
   <section class="mb-16" aria-labelledby="philosophy">
     <div class="grid gap-8 rounded-xl border border-line bg-surface p-6 shadow-sm md:grid-cols-[1.35fr_1fr] md:gap-10 md:p-8">
@@ -327,27 +357,11 @@ const teachingJsonLd = [
       <h2 id="usage-title" class={h2}>{t('使用狀況', 'Usage')}</h2>
       <p class={h2sub}>
         {t(
-          `${visitPeriod} 共 ${usage.schools} 所學校在課堂上使用；下面依縣市列出連線超過 ${usage.schoolNamesMinDevices} 台裝置的 ${usage.schoolNames.length} 所。`,
-          `${usage.schools} schools used these lessons in class (${visitPeriod}). Listed by county below are the ${usage.schoolNames.length} with more than ${usage.schoolNamesMinDevices} devices.`
+          `${visitPeriod} 共 ${usage.schools} 所學校在課堂上使用，學校名單見頁面上方。`,
+          `${usage.schools} schools used these lessons in class (${visitPeriod}); see the school list near the top.`
         )}
       </p>
     </div>
-
-    <dl class="mb-8 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
-      {schoolGroups.map((g) => (
-        <div class="grid gap-2 px-5 py-3.5 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4">
-          <dt class="text-sm font-bold">
-            {g.county}
-            <span class="ml-1.5 text-xs font-normal text-muted">{g.names.length} {t('所', '')}</span>
-          </dt>
-          <dd class="flex flex-wrap gap-1.5">
-            {g.names.map((n) => (
-              <span class="rounded-md bg-canvas px-2 py-0.5 text-xs text-ink ring-1 ring-line ring-inset">{n}</span>
-            ))}
-          </dd>
-        </div>
-      ))}
-    </dl>
 
     <p class="mb-3 text-sm text-muted">
       {t(
