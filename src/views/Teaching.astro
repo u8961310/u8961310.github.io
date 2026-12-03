@@ -8,7 +8,7 @@ import Icon from '../components/Icon.astro';
 import StatTiles from '../components/StatTiles.astro';
 import { fetchUnits, groupByGrade, unitUrl, portfolioUrl, type Unit } from '../lib/units';
 import { games } from '../data/games';
-import { fetchUsageStats, statCards, periodText } from '../lib/stats';
+import { fetchUsageStats, statCards, periodText, groupSchools } from '../lib/stats';
 import { makeT, type Lang } from '../lib/i18n';
 import { UNITS_EN, GRADES_EN } from '../i18n/units-en';
 
@@ -58,6 +58,8 @@ const visitStats = statCards(usage, lang);
 const visitPeriod = periodText(usage);
 // 報表截圖是固定那天拍的，日期跟著截圖走，不跟即時數字
 const shotPeriod = '2026-11-18 ～ 12-02';
+// 使用中的學校（2026-12-03 使用者決定公開校名）：依縣市分組
+const schoolGroups = groupSchools(usage.schoolNames);
 const contactEmail = 'u8961310@gmail.com';
 
 // 區塊標題共用樣式
@@ -325,11 +327,34 @@ const teachingJsonLd = [
       <h2 id="usage-title" class={h2}>{t('使用狀況', 'Usage')}</h2>
       <p class={h2sub}>
         {t(
-          `造訪來源報表截圖（${shotPeriod}），只列總數與來源類型，不公開學校名單。`,
-          `Visit-source report (${shotPeriod}) showing totals and source types only — school names are not published.`
+          `${visitPeriod} 共 ${usage.schools} 所學校在課堂上使用，依縣市列出。`,
+          `${usage.schools} schools used these lessons in class (${visitPeriod}), listed by county.`
         )}
       </p>
     </div>
+
+    <dl class="mb-8 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+      {schoolGroups.map((g) => (
+        <div class="grid gap-2 px-5 py-3.5 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4">
+          <dt class="text-sm font-bold">
+            {g.county}
+            <span class="ml-1.5 text-xs font-normal text-muted">{g.names.length} {t('所', '')}</span>
+          </dt>
+          <dd class="flex flex-wrap gap-1.5">
+            {g.names.map((n) => (
+              <span class="rounded-md bg-canvas px-2 py-0.5 text-xs text-ink ring-1 ring-line ring-inset">{n}</span>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+
+    <p class="mb-3 text-sm text-muted">
+      {t(
+        `造訪來源報表截圖（${shotPeriod}）。截圖上的 82 含 7 個縣市教育網路中心（整個縣市共用的網路出口，不是單一學校），上方名單已排除。`,
+        `Visit-source report (${shotPeriod}). Its count of 82 includes 7 county education network centers (shared exits for a whole county, not single schools), which the list above leaves out.`
+      )}
+    </p>
     <img
       src="/img/visits-2026-12-02.png"
       alt={t(
