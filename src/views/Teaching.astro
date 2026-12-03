@@ -327,8 +327,8 @@ const teachingJsonLd = [
       <h2 id="usage-title" class={h2}>{t('使用狀況', 'Usage')}</h2>
       <p class={h2sub}>
         {t(
-          `${visitPeriod} 共 ${usage.schools} 所學校在課堂上使用，依縣市列出。`,
-          `${usage.schools} schools used these lessons in class (${visitPeriod}), listed by county.`
+          `${visitPeriod} 共 ${usage.schools} 所學校在課堂上使用；下面依縣市列出連線超過 ${usage.schoolNamesMinDevices} 台裝置的 ${usage.schoolNames.length} 所。`,
+          `${usage.schools} schools used these lessons in class (${visitPeriod}). Listed by county below are the ${usage.schoolNames.length} with more than ${usage.schoolNamesMinDevices} devices.`
         )}
       </p>
     </div>

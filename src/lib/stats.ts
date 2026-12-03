@@ -2,7 +2,8 @@
  * 教材使用統計（build 時抓）。
  *
  * 來源：edtech-analytics worker 的 /public-summary —— 總數＋校名清單
- * （2026-12-02 新增；12-03 起公開校名，排除縣市教育網路中心，schools＝名單長度）。
+ * （2026-12-02 新增；12-03 起公開校名，排除縣市教育網路中心；schools 是全部學校數，
+ * schoolNames 只列裝置數超過門檻的，所以兩者不相等）。
  * 失敗時回落到 src/data/usage-snapshot.json（12-03 抓的快照），build 不中斷。
  *
  * 更新頻率＝網站重建頻率（push 或每週 cron）。
@@ -13,7 +14,9 @@ const SRC = 'https://edtech-analytics.edtech-analytics.workers.dev/public-summar
 
 export interface UsageStats {
   schools: number;
+  /** 只列不重複裝置超過 schoolNamesMinDevices 的學校（門檻在 worker 的 PUBLIC_SCHOOL_MIN_DEVICES） */
   schoolNames: string[];
+  schoolNamesMinDevices: number;
   devices: number;
   pageviews: number;
   from: string;
@@ -22,8 +25,9 @@ export interface UsageStats {
 }
 
 const FALLBACK: UsageStats = {
-  schools: snapshot.schoolNames.length,
+  schools: snapshot.schools,
   schoolNames: snapshot.schoolNames,
+  schoolNamesMinDevices: snapshot.schoolNamesMinDevices,
   devices: snapshot.devices,
   pageviews: snapshot.pageviews,
   from: snapshot.from,
@@ -51,7 +55,8 @@ async function load(): Promise<UsageStats> {
     // 防呆：數字比備用值還小，多半是資料庫出事，寧可顯示舊數字
     if (d.schools < FALLBACK.schools / 2) throw new Error(`學校數 ${d.schools} 異常偏低`);
     console.log(`[stats] 學校 ${d.schools}、裝置 ${d.devices}、瀏覽 ${d.pageviews}（${d.from}～${d.to}）`);
-    return { schools: d.schools, schoolNames: names as string[], devices: d.devices, pageviews: d.pageviews, from: d.from, to: d.to, source: 'live' };
+    const minDevices = Number.isFinite(d.schoolNamesMinDevices) ? d.schoolNamesMinDevices : 0;
+    return { schools: d.schools, schoolNames: names as string[], schoolNamesMinDevices: minDevices, devices: d.devices, pageviews: d.pageviews, from: d.from, to: d.to, source: 'live' };
   } catch (err) {
     console.warn(`[stats] 讀取失敗，改用備用數字：${err instanceof Error ? err.message : String(err)}`);
     return FALLBACK;
