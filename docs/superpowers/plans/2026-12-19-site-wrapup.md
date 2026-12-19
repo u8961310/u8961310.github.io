@@ -88,15 +88,15 @@ git commit -m "feat(units): 解析抽成共用模組，新增快照重產腳本�
 - Modify: `src/views/Teaching.astro`
 
 **Interfaces:**
-- Produces: 每個年級分組 `<div>` 有 `id="grade-<n>"`（n 從 1 起依 `groups` 順序）與 `data-grade-group` 屬性，供 Task 3 使用
+- Produces: 每個年級分組 `<div>` 有 `id="grade-<n>"`（n 從 1 起依 `groups` 順序）與 `data-grade-group` 屬性；跳轉連結有 `data-jump="grade-<n>"` 與內含 `[data-jump-count]`，供 Task 3 使用
 
 - [ ] **Step 1: 分組加錨點**
 
-第 282 行起 `groups.map(({ units: list }) => (` 改成帶索引 `groups.map(({ units: list }, i) => (`，外層 `<div class="mb-10 last:mb-0">` 加 `id={`grade-${i + 1}`}`、`data-grade-group`、`class` 加 `scroll-mt-20`（避免被固定頁首蓋住）。
+第 282 行起 `groups.map(({ units: list }) => (` 改成帶索引 `groups.map(({ units: list }, i) => (`，外層 `<div class="mb-10 last:mb-0">` 加 `id={`grade-${i + 1}`}`、`data-grade-group`、`class` 加 `scroll-mt-24`（跟頁面其他錨點 `#schools`、`#usage` 一致）。
 
 - [ ] **Step 2: 跳轉列**
 
-在「互動單元」標題區 `<div class="mb-6">…</div>`（第 270–279 行）之後、`groups.map` 之前，加一個 `<nav aria-label={t('依年級跳轉', 'Jump to grade')}>`：每個分組一個連結 `href={`#grade-${i + 1}`}`，文字＝該組 `gradeLabel`＋單元數（例：「一年級 · 6」）。樣式：一排 `flex gap-2`，手機 `overflow-x-auto whitespace-nowrap`（橫向捲動、不換行），每個連結 `rounded-md border border-line px-3 py-1.5 text-sm text-muted hover:border-brand-500 hover:text-brand-700`。不要用 JS。
+在「互動單元」標題區 `<div class="mb-6">…</div>`（第 270–279 行）之後、`groups.map` 之前，加一個 `<nav aria-label={t('依年級跳轉', 'Jump to grade')}>`：每個分組一個連結 `href={`#grade-${i + 1}`}`，文字＝該組 `gradeLabel`＋「 · 」＋單元數（例：「一年級 · 6」），**單元數包在 `<span data-jump-count>` 裡**（Task 3 篩選時要更新它），連結本身加 `data-jump={`grade-${i + 1}`}`。樣式：一排 `flex gap-2`，手機 `overflow-x-auto whitespace-nowrap`（橫向捲動、不換行），每個連結 `rounded-md border border-line px-3 py-1.5 text-sm text-muted hover:border-brand-500 hover:text-brand-700`。不要用 JS。
 
 - [ ] **Step 3: 驗證**
 
@@ -123,15 +123,15 @@ git add src/views/Teaching.astro && git commit -m "feat(teaching): 互動單元�
 
 - [ ] **Step 2: 標記卡片**
 
-每個單元 `<li>` 加 `data-skill={u.skillLabel}`；每個年級 `<h3>` 裡顯示單元數的 `<span>` 加 `data-count` 與 `data-total={list.length}`。
+每個單元 `<li>` 加 `data-skill={u.skillLabel}`；每個年級 `<h3>` 裡顯示單元數的 `<span>` 加 `data-unit-count` 與 `data-total={list.length}`（不要用 `data-count`，那是 `StatTiles` 計數動畫在用的屬性）。
 
 - [ ] **Step 3: inline script（vanilla）**
 
 在 `</section>`（互動單元區塊結尾）前加 `<script is:inline>`：
 1. 找到 `[data-skill-filter]`，移除 `hidden`
 2. 點按鈕 → 更新所有按鈕的 `aria-pressed`；「全部」顯示所有 `li`，其餘只顯示 `data-skill` 相同的 `li`（用 `hidden` 屬性）
-3. 每個 `[data-grade-group]` 算可見 `li` 數：0 就整組 `hidden`；否則更新 `[data-count]` 文字。中文頁「N 個單元」、英文頁「N unit(s)」—— 語言從 `document.documentElement.lang` 判斷（`en` 開頭為英文）
-4. 跳轉列中對應隱藏分組的連結也加 `hidden`
+3. 每個 `[data-grade-group]` 算可見 `li` 數：0 就整組 `hidden`；否則更新**該組內**（只在 group 內 `querySelector`，不要查整份 document）`[data-unit-count]` 的文字。中文頁「N 個單元」；英文頁 N 為 1 時「1 unit」、其餘「N units」（跟 build 時第 287 行的規則一致）—— 語言從 `document.documentElement.lang` 判斷（`en` 開頭為英文）
+4. 跳轉列：`data-jump` 對應的分組被隱藏時，該連結也加 `hidden`；沒隱藏時把連結內 `[data-jump-count]` 更新成同一個可見數
 不得引用外部檔案或套件。
 
 - [ ] **Step 4: 驗證**
