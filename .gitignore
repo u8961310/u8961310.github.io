@@ -22,3 +22,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# plan-runner worktrees 與檢查點
+.worktrees/

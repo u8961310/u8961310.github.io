@@ -1,0 +1,29 @@
+{
+  "baseRef": "master",
+  "maxParallel": 1,
+  "copyIgnoredFiles": [],
+  "claude": {
+    "workerAllowedTools": [
+      "Read", "Edit", "Write", "Glob", "Grep",
+      "Bash(git status:*)", "Bash(git diff:*)", "Bash(git add:*)", "Bash(git commit:*)",
+      "Bash(git log:*)", "Bash(git show:*)", "Bash(ls:*)", "Bash(grep:*)",
+      "Bash(npm run build:*)", "Bash(node --test:*)",
+      "Bash(node tools/update-units-snapshot.mjs:*)"
+    ]
+  },
+  "checks": [
+    { "name": "test", "cmd": ["node", "--test"], "timeoutMinutes": 5 },
+    { "name": "build", "cmd": ["node", "node_modules/astro/bin/astro.mjs", "build"], "timeoutMinutes": 10 }
+  ],
+  "agentCheckHints": [
+    "node --test",
+    "npm run build"
+  ],
+  "tdd": {
+    "testPatterns": ["\\.test\\.[cm]?[jt]sx?$"],
+    "fixturePattern": "(^|/)(__fixtures__|fixtures|__mocks__)/",
+    "skipRedCheckPattern": "^e2e/",
+    "exemptFilePattern": "\\.(css|md|json|ya?ml|astro|png|webp|jpe?g|svg)$",
+    "redCmd": ["node", "--test"]
+  }
+}
