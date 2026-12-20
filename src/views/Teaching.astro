@@ -278,9 +278,22 @@ const teachingJsonLd = [
       </p>
     </div>
 
+    {/* 年級跳轉列：純錨點連結，不用 JS；數字包在 data-jump-count 裡給篩選更新 */}
+    <nav aria-label={t('依年級跳轉', 'Jump to grade')} class="mb-8 flex gap-2 overflow-x-auto whitespace-nowrap pb-1">
+      {groups.map(({ units: list }, i) => (
+        <a
+          href={`#grade-${i + 1}`}
+          data-jump={`grade-${i + 1}`}
+          class="shrink-0 rounded-md border border-line px-3 py-1.5 text-sm text-muted hover:border-brand-500 hover:text-brand-700"
+        >
+          {(list[0] as (typeof units)[number]).gradeLabel} · <span data-jump-count>{list.length}</span>
+        </a>
+      ))}
+    </nav>
+
     {
-      groups.map(({ units: list }) => (
-        <div class="mb-10 last:mb-0">
+      groups.map(({ units: list }, i) => (
+        <div id={`grade-${i + 1}`} data-grade-group class="mb-10 scroll-mt-24 last:mb-0">
           <h3 class="mb-3 flex items-baseline gap-2 border-b border-line pb-2 text-base font-bold">
             {(list[0] as (typeof units)[number]).gradeLabel}
             <span class="text-xs font-normal text-muted">
