@@ -50,7 +50,7 @@
 
 Create `tests/units-parse.test.mjs`，用 `node:test` 與 `node:assert/strict`，從 `../src/lib/units-parse.mjs` 匯入 `parseUnits`、`assertUsable`。內含一段 inline 的迷你 list.html fixture（兩個 `<section class="grade-section gmid">`／`<section class="grade-section" style="…">` 區塊、共 3 張 `<a href="./units/<slug>/index.html" class="card" style="--c: #ef4444;">` 卡片，格式照 `units.ts` 現有的 `SECTION_RE`、`CARD_RE`、`TAG_RE`、`COVER_RE`、`TITLE_RE`、`DESC_RE`、`H2_RE`）。測試：
 
-1. 解析出 3 筆，每筆 8 個欄位齊全、`color` 已 trim
+1. 解析出 3 筆，每筆 8 個欄位齊全、`color` 已 trim（fixture 至少一張寫成 `style="--c: #ef4444 ;"`，尾端帶空白才驗得到 trim）
 2. 依 `unit(\d+)` 編號排序（例：`unit10-…` 排在 `unit2-…` 後面）
 3. h2「🎒 一年級的遊戲」→ `grade` 為「一年級」；h2「🖱️ 滑鼠島：海島尋寶地圖」→「滑鼠島：海島尋寶地圖」
 4. `assertUsable` 對少於 5 筆丟錯；對 5 筆以上且都有標題不丟錯；有一筆沒標題時丟錯且訊息含該 slug
@@ -70,7 +70,7 @@ git add tests/units-parse.test.mjs && git commit -m "test: 單元解析測試（
 
 - [ ] **Step 4: 快照腳本 `tools/update-units-snapshot.mjs`**
 
-抓 `SRC` → `parseUnits` → `assertUsable` → 以 2 格縮排、結尾換行寫入 `src/data/units-snapshot.json`，印出「已寫入 N 筆」。失敗時印出原因、`process.exitCode = 1`，**不覆寫**舊快照。檔頭註解寫用法：`node tools/update-units-snapshot.mjs`。
+抓 `SRC` → `parseUnits` → `assertUsable` → 以 2 格縮排、結尾換行寫入 `new URL('../src/data/units-snapshot.json', import.meta.url)`（不依 cwd），印出「已寫入 N 筆」。失敗時印出原因、`process.exitCode = 1`，**不覆寫**舊快照。檔頭註解寫用法：`node tools/update-units-snapshot.mjs`。
 
 - [ ] **Step 5: 跑腳本重產快照並驗證**
 
@@ -96,7 +96,7 @@ git commit -m "feat(units): 解析抽成共用模組，新增快照重產腳本�
 
 - [ ] **Step 2: 跳轉列**
 
-在「互動單元」標題區 `<div class="mb-6">…</div>`（第 270–279 行）之後、`groups.map` 之前，加一個 `<nav aria-label={t('依年級跳轉', 'Jump to grade')}>`：每個分組一個連結 `href={`#grade-${i + 1}`}`，文字＝該組 `gradeLabel`＋「 · 」＋單元數（例：「一年級 · 6」），**單元數包在 `<span data-jump-count>` 裡**（Task 3 篩選時要更新它），連結本身加 `data-jump={`grade-${i + 1}`}`。樣式：一排 `flex gap-2`，手機 `overflow-x-auto whitespace-nowrap`（橫向捲動、不換行），每個連結 `rounded-md border border-line px-3 py-1.5 text-sm text-muted hover:border-brand-500 hover:text-brand-700`。不要用 JS。
+在「互動單元」標題區 `<div class="mb-6">…</div>`（第 270–279 行）之後、`groups.map` 之前，加一個 `<nav aria-label={t('依年級跳轉', 'Jump to grade')}>`：每個分組一個連結 `href={`#grade-${i + 1}`}`，文字＝該組 `(list[0] as (typeof units)[number]).gradeLabel`（分組物件本身只有中文 `grade`，不能直接用，寫法照第 285 行 h3）＋「 · 」＋單元數（例：「一年級 · 6」），**單元數包在 `<span data-jump-count>` 裡**（Task 3 篩選時要更新它），連結本身加 `data-jump={`grade-${i + 1}`}`。樣式：一排 `flex gap-2`，手機 `overflow-x-auto whitespace-nowrap`（橫向捲動、不換行），每個連結 `rounded-md border border-line px-3 py-1.5 text-sm text-muted hover:border-brand-500 hover:text-brand-700`。不要用 JS。
 
 - [ ] **Step 3: 驗證**
 
@@ -119,7 +119,7 @@ git add src/views/Teaching.astro && git commit -m "feat(teaching): 互動單元�
 
 - [ ] **Step 1: 篩選按鈕列**
 
-在 Task 2 的跳轉列下方加 `<div data-skill-filter hidden role="group" aria-label={t('依能力篩選', 'Filter by skill')}>`：第一顆「全部」／「All」（預設 `aria-pressed="true"`），其餘每個不重複的 `skillLabel`（排除空字串與 `NOT_SKILL`，依第一次出現順序）各一顆 `<button type="button" data-skill={label} aria-pressed="false">`。樣式同跳轉列，選中時 `aria-pressed="true"` 用 `border-brand-500 text-brand-700`（用 Tailwind `aria-pressed:` 變體）。
+在 Task 2 的跳轉列下方加 `<div data-skill-filter hidden role="group" aria-label={t('依能力篩選', 'Filter by skill')}>`：第一顆「全部」／「All」（預設 `aria-pressed="true"`，加 `data-skill-all`、**不帶** `data-skill`；script 只用 `li[data-skill]` 抓卡片，用 `el.dataset.skill === btn.dataset.skill` 比對，不要用技能字串組 CSS selector），其餘每個不重複的 `skillLabel`（排除空字串與 `NOT_SKILL`，依第一次出現順序）各一顆 `<button type="button" data-skill={label} aria-pressed="false">`。樣式同跳轉列，選中時 `aria-pressed="true"` 用 `border-brand-500 text-brand-700`（用 Tailwind `aria-pressed:` 變體）。
 
 - [ ] **Step 2: 標記卡片**
 
