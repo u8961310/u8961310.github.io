@@ -249,8 +249,8 @@ const teachingJsonLd = [
                     {g.cover}
                   </span>
                   <span
-                    class="rounded px-1.5 py-0.5 text-[0.7rem] font-medium"
-                    style={`background:color-mix(in oklab, ${g.color} 16%, transparent); color:${g.color}`}
+                    class="tag-pill rounded px-1.5 py-0.5 text-[0.7rem] font-medium"
+                    style={`--tag:${g.color}`}
                   >
                     {g.tag}
                   </span>
@@ -350,8 +350,8 @@ const teachingJsonLd = [
                       <span class="font-bold">{u.title}</span>
                       {u.skillLabel && (
                         <span
-                          class="rounded px-1.5 py-0.5 text-[0.7rem] font-medium"
-                          style={`background:color-mix(in oklab, ${u.color} 16%, transparent); color:${u.color}`}
+                          class="tag-pill rounded px-1.5 py-0.5 text-[0.7rem] font-medium"
+                          style={`--tag:${u.color}`}
                         >
                           {u.skillLabel}
                         </span>
@@ -478,7 +478,7 @@ const teachingJsonLd = [
       width="1008"
       height="737"
       loading="lazy"
-      class="w-full rounded-xl border border-line shadow-sm"
+      class="dim-in-dark w-full rounded-xl border border-line shadow-sm"
     />
   </section>
 

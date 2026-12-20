@@ -88,6 +88,22 @@ body::before {
   color-scheme: dark;
 }
 
+/* 單元／遊戲小標籤：顏色由 style="--tag:…" 傳入。
+   小字（0.7rem）疊在同色淡底上對比不足，字色往深（淺色）或往白（深色）混到 4.5:1 以上 */
+.tag-pill {
+  color: color-mix(in oklab, var(--tag) 70%, black);
+  background: color-mix(in oklab, var(--tag) 14%, transparent);
+}
+[data-theme='dark'] .tag-pill {
+  color: color-mix(in oklab, var(--tag) 50%, white);
+  background: color-mix(in oklab, var(--tag) 20%, transparent);
+}
+
+/* 白底報表截圖在深色頁面上太刺眼，調暗一點 */
+[data-theme='dark'] .dim-in-dark {
+  filter: brightness(0.85);
+}
+
 h1,
 h2,
 h3 {

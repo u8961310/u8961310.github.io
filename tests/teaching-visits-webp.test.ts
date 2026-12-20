@@ -22,7 +22,7 @@ test('<Picture> 保留原本的尺寸、lazy 與 class', () => {
   const start = src.indexOf('<Picture');
   assert.ok(start > -1, '找不到 <Picture');
   const tag = src.slice(start, src.indexOf('/>', start));
-  for (const attr of ['width="1008"', 'height="737"', 'loading="lazy"', 'class="w-full rounded-xl border border-line shadow-sm"']) {
+  for (const attr of ['width="1008"', 'height="737"', 'loading="lazy"', 'w-full rounded-xl border border-line shadow-sm']) {
     assert.ok(tag.includes(attr), `<Picture> 缺少 ${attr}`);
   }
   assert.ok(/alt=\{t\(\s*'造訪來源報表/.test(tag), '<Picture> 缺少 alt={t(\'造訪來源報表…\')}');
