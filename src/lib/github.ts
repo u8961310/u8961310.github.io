@@ -25,6 +25,18 @@ export interface FeaturedRepo extends FeaturedEntry {
   data: Repo;
 }
 
+/**
+ * GitHub repo 描述統一寫成「English｜中文」（全形直線分隔）。
+ * 中文頁取右半、英文頁取左半；沒有分隔符就整段原樣顯示。
+ */
+export function pickDescription(desc: string | null, lang: 'zh' | 'en'): string | null {
+  if (!desc) return null;
+  const i = desc.indexOf('｜');
+  if (i === -1) return desc;
+  const part = lang === 'en' ? desc.slice(0, i) : desc.slice(i + 1);
+  return part.trim() || desc;
+}
+
 function normalize(raw: any): Repo {
   return {
     name: String(raw.name ?? ''),

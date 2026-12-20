@@ -4,7 +4,7 @@
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import DotField from '../components/DotField.astro';
-import { fetchRepos, groupRepos, LANG_COLOR } from '../lib/github';
+import { fetchRepos, groupRepos, LANG_COLOR, pickDescription } from '../lib/github';
 import { fetchUnits } from '../lib/units';
 import { fetchUsageStats } from '../lib/stats';
 import { CATEGORIES, categoryOf, type Category } from '../data/featured';
@@ -266,7 +266,7 @@ const card = 'rounded-xl border border-line bg-surface shadow-sm transition-[bor
             <tr class="transition-colors duration-150 hover:bg-brand-50 dark:hover:bg-brand-500/10">
               <td class="px-5 py-3">
                 <a href={r.url} rel="noopener" class="font-mono hover:text-brand-700">{r.name}</a>
-                {r.description && <span class="mt-0.5 block text-xs text-muted">{r.description}</span>}
+                {r.description && <span class="mt-0.5 block text-xs text-muted">{pickDescription(r.description, lang)}</span>}
               </td>
               <td class="px-5 py-3 text-muted">{CATEGORIES[categoryOf(r.name)].en}</td>
               <td class="px-5 py-3">
@@ -305,7 +305,7 @@ const card = 'rounded-xl border border-line bg-surface shadow-sm transition-[bor
               <li class="flex flex-wrap items-baseline gap-x-3">
                 <a href={r.url} rel="noopener" class="font-mono text-sm hover:text-brand-700">{r.name}</a>
                 <span class="text-xs text-muted">{r.pushedAt.slice(0, 4)}</span>
-                {r.description && <span class="text-xs text-muted">{r.description}</span>}
+                {r.description && <span class="text-xs text-muted">{pickDescription(r.description, lang)}</span>}
               </li>
             ))}
           </ul>
