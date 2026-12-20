@@ -49,6 +49,8 @@ const skillRows = groups
     ],
   }))
   .filter((r) => r.skills.length > 0);
+// 技能篩選按鈕：全部單元的不重複能力，依第一次出現順序
+const filterSkills = [...new Set(units.map((u) => u.skillLabel).filter((s) => s && !NOT_SKILL.has(s)))];
 
 const gameCards = games.map((g) => (en ? { ...g, ...g.en } : g));
 
@@ -291,19 +293,47 @@ const teachingJsonLd = [
       ))}
     </nav>
 
+    {/* 技能篩選：沒有 JS 時整列隱藏、單元全部顯示；下方 inline script 啟動後才移除 hidden */}
+    <div
+      data-skill-filter
+      hidden
+      role="group"
+      aria-label={t('依能力篩選', 'Filter by skill')}
+      class="-mt-5 mb-8 flex gap-2 overflow-x-auto whitespace-nowrap pb-1"
+    >
+      <button
+        type="button"
+        data-skill-all
+        aria-pressed="true"
+        class="shrink-0 cursor-pointer rounded-md border border-line px-3 py-1.5 text-sm text-muted hover:border-brand-500 hover:text-brand-700 aria-pressed:border-brand-500 aria-pressed:text-brand-700"
+      >
+        {t('全部', 'All')}
+      </button>
+      {filterSkills.map((s) => (
+        <button
+          type="button"
+          data-skill={s}
+          aria-pressed="false"
+          class="shrink-0 cursor-pointer rounded-md border border-line px-3 py-1.5 text-sm text-muted hover:border-brand-500 hover:text-brand-700 aria-pressed:border-brand-500 aria-pressed:text-brand-700"
+        >
+          {s}
+        </button>
+      ))}
+    </div>
+
     {
       groups.map(({ units: list }, i) => (
         <div id={`grade-${i + 1}`} data-grade-group class="mb-10 scroll-mt-24 last:mb-0">
           <h3 class="mb-3 flex items-baseline gap-2 border-b border-line pb-2 text-base font-bold">
             {(list[0] as (typeof units)[number]).gradeLabel}
-            <span class="text-xs font-normal text-muted">
+            <span data-unit-count data-total={list.length} class="text-xs font-normal text-muted">
               {t(`${list.length} 個單元`, `${list.length} ${list.length === 1 ? 'unit' : 'units'}`)}
             </span>
           </h3>
 
           <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {(list as typeof units).map((u) => (
-              <li>
+              <li data-skill={u.skillLabel}>
                 <a href={unitUrl(u.slug)} rel="noopener" class={`group flex h-full gap-4 p-4 ${card}`} style={`--unit:${u.color}`}>
                   <span
                     aria-hidden="true"
@@ -334,6 +364,60 @@ const teachingJsonLd = [
         </div>
       ))
     }
+
+    <script is:inline>
+      (function () {
+        var bar = document.querySelector('[data-skill-filter]');
+        if (!bar) return;
+        bar.removeAttribute('hidden');
+        var en = /^en/i.test(document.documentElement.lang || '');
+        var buttons = bar.querySelectorAll('button');
+        var cards = document.querySelectorAll('li[data-skill]');
+        var groups = document.querySelectorAll('[data-grade-group]');
+        var jumps = document.querySelectorAll('[data-jump]');
+        var label = function (n) {
+          return en ? n + (n === 1 ? ' unit' : ' units') : n + ' 個單元';
+        };
+
+        function apply(btn) {
+          var showAll = btn.hasAttribute('data-skill-all');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          cards.forEach(function (li) {
+            li.hidden = !(showAll || li.dataset.skill === btn.dataset.skill);
+          });
+          groups.forEach(function (group) {
+            var visible = 0;
+            group.querySelectorAll('li[data-skill]').forEach(function (li) {
+              if (!li.hidden) visible++;
+            });
+            group.hidden = visible === 0;
+            var count = group.querySelector('[data-unit-count]');
+            if (count && visible > 0) count.textContent = label(visible);
+          });
+          jumps.forEach(function (a) {
+            var group = document.getElementById(a.dataset.jump);
+            if (!group) return;
+            a.hidden = group.hidden;
+            var n = a.querySelector('[data-jump-count]');
+            if (n && !group.hidden) {
+              var c = 0;
+              group.querySelectorAll('li[data-skill]').forEach(function (li) {
+                if (!li.hidden) c++;
+              });
+              n.textContent = String(c);
+            }
+          });
+        }
+
+        buttons.forEach(function (b) {
+          b.addEventListener('click', function () {
+            apply(b);
+          });
+        });
+      })();
+    </script>
   </section>
 
   {/* ── 涵蓋能力 ── */}

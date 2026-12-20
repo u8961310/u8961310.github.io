@@ -90,6 +90,8 @@ test('inline script 行為：篩選、隱藏空分組、更新數字與跳轉列
   const btn = (skill?: string) => {
     const b = new El(skill ? ['button', '[data-skill]'] : ['button', '[data-skill-all]'], skill ? { skill } : {});
     b.attrs['aria-pressed'] = skill ? 'false' : 'true';
+    if (skill) b.attrs['data-skill'] = skill;
+    else b.attrs['data-skill-all'] = '';
     return b;
   };
   const all = btn();
