@@ -3,6 +3,8 @@
  * 教學頁版面（中英共用）。pages/teaching.astro 與 pages/en/teaching.astro 各帶 lang 呼叫。
  * 單元清單是 build 時解析 edtech-portfolio 的 list.html（中文）；英文版依 slug 套 i18n/units-en.ts，沒翻譯的顯示中文。
  */
+import { Picture } from 'astro:assets';
+import visitsShot from '../assets/visits-2026-12-02.png';
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import StatTiles from '../components/StatTiles.astro';
@@ -466,8 +468,9 @@ const teachingJsonLd = [
         `Visit-source report (${shotPeriod}). Its count of 82 includes 7 county education network centers (shared exits for a whole county, not single schools), which the list above leaves out.`
       )}
     </p>
-    <img
-      src="/img/visits-2026-12-02.png"
+    <Picture
+      src={visitsShot}
+      formats={['webp']}
       alt={t(
         '造訪來源報表：2026-11-18 至 12-02 共 82 所學校、1,844 台不重複裝置、8,860 次瀏覽，77% 來自學校網路',
         'Visit-source report, 2026-11-18 to 12-02: 82 schools, 1,844 unique devices, 8,860 page views; 77% from school networks'
